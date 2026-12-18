@@ -3,7 +3,6 @@ import {
   ArrowRight,
   CheckCircle2,
   Cpu,
-  Database,
   GitBranch,
   Layers,
   Server,
@@ -13,19 +12,19 @@ import {
 } from 'lucide-react';
 
 const SKILLS = {
-  backend: ['Java 21', 'Spring Boot 4', 'Spring Web MVC', 'Spring Data JPA', 'Spring Actuator', 'JUnit 5 & Mockito'],
-  devops: ['Jenkins CI/CD', 'Docker & Compose', 'SonarQube Community', 'Prometheus', 'Grafana', 'Git & GitHub'],
+  backend: ['Java 21', 'Spring Boot', 'REST API', 'Spring Data JPA', 'Spring Actuator', 'JUnit 5 & Mockito'],
+  devops: ['Jenkins (CI/CD)', 'Docker & Compose', 'SonarQube', 'Prometheus', 'Grafana', 'Git & GitHub'],
   frontend: ['React 19', 'Vite', 'JavaScript (ES6+)', 'HTML5 & CSS3', 'Recharts', 'Responsive Dark UI'],
-  database: ['MySQL 8.4', 'H2 In-Memory (Tests)', 'Hibernate ORM', 'RESTful API Design', 'DTO Validation'],
+  database: ['MySQL 8.4', 'H2 In-Memory (Tests)', 'Hibernate ORM', 'DTO Validation', 'Global Exception Handling'],
 };
 
 const PIPELINE_HIGHLIGHTS = [
-  '1. Git Checkout & Workspace Prep',
-  '2. Maven Clean Build (Java 21)',
-  '3. JUnit 5 & Mockito Test Gate',
-  '4. SonarQube Code & Quality Gate',
-  '5. Multi-Stage Docker Image Build',
-  '6. Container Deployment & Health Check',
+  '1. Git Checkout (GitHub SCM)',
+  '2. Backend Build (Maven & Java 21)',
+  '3. Unit & Integration Tests (JUnit 5 & Mockito)',
+  '4. SonarQube Code Analysis (student-management-system)',
+  '5. Quality Gate Verification',
+  '6. Docker Image Build & Container Deployment',
 ];
 
 export default function HeroSection({ overview, onNavigate }) {
@@ -40,17 +39,17 @@ export default function HeroSection({ overview, onNavigate }) {
           <div>
             <div className="hero-badge">
               <Terminal size={15} />
-              <span>End-to-End Local DevOps Portfolio Project</span>
+              <span>DevOps Portfolio Project · Bommena Suryateja</span>
             </div>
             <h1 className="hero-title">
-              Automated CI/CD Pipeline for{' '}
-              <span className="gradient-text">Java Spring Boot</span>
+              Student Management System{' '}
+              <span className="gradient-text">DevOps CI/CD</span>
             </h1>
             <p className="hero-desc">
-              Built by <strong>[Your Name]</strong> — <em>[Fresher DevOps &amp; Java Full-Stack Developer]</em>.
-              A production-style Student Management platform combining Spring Boot 4, MySQL 8.4,
-              React + Vite, Docker Compose, Jenkins CI/CD, SonarQube quality gates, and
-              Prometheus + Grafana observability — running 100% locally.
+              Developed by <strong>Bommena Suryateja</strong>. A full-stack{' '}
+              <strong>DevOps Portfolio Project</strong> powered by Spring Boot REST APIs,
+              MySQL 8.4 persistence, React + Vite frontend, Docker containerization, Jenkins
+              CI/CD automation, SonarQube quality checks, and Prometheus + Grafana monitoring.
             </p>
             <div className="hero-actions">
               <button
@@ -81,12 +80,20 @@ export default function HeroSection({ overview, onNavigate }) {
           <div className="card">
             <div className="section-eyebrow">
               <Server size={14} />
-              <span>Verified Runtime Snapshot</span>
+              <span>Project Profile &amp; Live Status</span>
             </div>
-            <h3 style={{ margin: '0 0 1rem', fontSize: '1.1rem' }}>Live System Telemetry</h3>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
+            <h3 style={{ margin: '0 0 1rem', fontSize: '1.1rem' }}>Student Management System</h3>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ color: 'var(--text-secondary)' }}>Spring Boot API (8085)</span>
+                <span style={{ color: 'var(--text-secondary)' }}>Developer</span>
+                <span style={{ fontWeight: 700, color: 'var(--text-primary)' }}>Bommena Suryateja</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ color: 'var(--text-secondary)' }}>Category</span>
+                <span className="tag">DevOps Portfolio Project</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span style={{ color: 'var(--text-secondary)' }}>Spring Boot REST API</span>
                 <span className={`status-pill ${apiStatus === 'UP' ? 'status-up' : 'status-down'}`}>
                   {apiStatus}
                 </span>
@@ -106,13 +113,13 @@ export default function HeroSection({ overview, onNavigate }) {
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span style={{ color: 'var(--text-secondary)' }}>Jenkins Job</span>
                 <span className="mono" style={{ fontSize: '0.82rem', color: 'var(--text-primary)' }}>
-                  StudentManagement-CI-CD
+                  StudentMgmt-CI-CD
                 </span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span style={{ color: 'var(--text-secondary)' }}>SonarQube Key</span>
                 <span className="mono" style={{ fontSize: '0.82rem', color: 'var(--text-primary)' }}>
-                  student-management-devops
+                  student-management-system
                 </span>
               </div>
             </div>
@@ -126,11 +133,13 @@ export default function HeroSection({ overview, onNavigate }) {
             <div>
               <div className="section-eyebrow">
                 <Cpu size={14} />
-                <span>About &amp; Capabilities</span>
+                <span>Developer &amp; Capabilities</span>
               </div>
-              <h2 className="section-title">About Me &amp; Technical Stack</h2>
+              <h2 className="section-title">About Bommena Suryateja &amp; Tech Stack</h2>
               <p className="section-subtitle">
-                [Add your short 2-3 sentence fresher introduction, degree/university, and career objective here.]
+                Showcasing end-to-end Java Spring Boot development, MySQL 8.4 data persistence,
+                containerized deployment with Docker, CI/CD automation with Jenkins, code quality
+                with SonarQube, and source control on GitHub.
               </p>
             </div>
           </div>
@@ -177,7 +186,7 @@ export default function HeroSection({ overview, onNavigate }) {
                 <Layers size={14} />
                 <span>Featured Project</span>
               </div>
-              <h2 className="section-title">Automated CI/CD Pipeline &amp; Student Platform</h2>
+              <h2 className="section-title">Student Management System — DevOps Portfolio</h2>
             </div>
           </div>
 
@@ -186,8 +195,8 @@ export default function HeroSection({ overview, onNavigate }) {
               <div>
                 <h3 style={{ marginTop: 0 }}>Key Engineering Highlights</h3>
                 <ul style={{ margin: 0, paddingLeft: '1.15rem', color: 'var(--text-secondary)', display: 'grid', gap: '0.55rem' }}>
-                  <li>DTO-layered Spring Boot 4 REST API with Jakarta Validation and Global Exception Handling.</li>
-                  <li>22 automated unit, WebMvc slice, and H2 integration tests executed on every pipeline run.</li>
+                  <li>DTO-layered Spring Boot REST API with Jakarta Validation and Global Exception Handling.</li>
+                  <li>Automated JUnit 5, WebMvc, and H2 integration tests executed on every pipeline run.</li>
                   <li>Multi-container Docker networking with persistent MySQL 8.4 storage and Actuator health checks.</li>
                   <li>Real-time Prometheus metric scraping and Grafana dashboard provisioning without mock data.</li>
                 </ul>

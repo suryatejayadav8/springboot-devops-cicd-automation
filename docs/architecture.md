@@ -9,11 +9,11 @@ The **Student Management DevOps CI/CD** platform is a locally hosted, multi-cont
                                       │
                         (Webhook / Poll SCM)
                                       ▼
-                     [ Jenkins: StudentManagement-CI-CD ]
+                     [ Jenkins: StudentMgmt-CI-CD ]
                        ├── Stage 1: Checkout
                        ├── Stage 2: Maven Build (Java 21)
                        ├── Stage 3: JUnit 5 & Mockito Tests
-                       ├── Stage 4: SonarQube Scan (student-management-devops)
+                       ├── Stage 4: SonarQube Scan (student-management-system)
                        ├── Stage 5: Quality Gate Check
                        ├── Stage 6: Docker Image Build (Backend + Frontend)
                        ├── Stage 7: Deploy to student-management-network
@@ -35,8 +35,8 @@ The **Student Management DevOps CI/CD** platform is a locally hosted, multi-cont
 | Frontend | React 19 + Vite + Recharts + Nginx | `3001` (Docker) / `5173` (Dev) | Portfolio UI, Student CRUD, Live Telemetry Dashboard, API proxy |
 | Backend | Spring Boot 4.0.10 (Java 21) | `8085` | DTO-based REST API, Jakarta Validation, Global Exception Handling, Actuator/Micrometer |
 | Database | MySQL 8.4 (`student-management-mysql`) | `3307` (Host) / `3306` (Network) | Persistent student records in `student_management_db` |
-| CI/CD | Jenkins (`StudentManagement-CI-CD`) | `8084` | Automated 8-stage pipeline |
-| Code Quality | SonarQube Community (`student-management-devops`) | `9000` | Static analysis, bugs, vulnerabilities, code smells, Quality Gate |
+| CI/CD | Jenkins (`StudentMgmt-CI-CD`) | `8084` | Automated 8-stage pipeline |
+| Code Quality | SonarQube Community (`student-management-system`) | `9000` | Static analysis, bugs, vulnerabilities, code smells, Quality Gate |
 | Metrics | Prometheus (`prom/prometheus:v3.2.1`) | `9090` | Scrapes `/actuator/prometheus` every 15s |
 | Dashboards | Grafana (`grafana/grafana:11.5.2`) | `3000` | Provisioned Spring Boot JVM, CPU, HTTP latency, and health panels |
 
@@ -44,5 +44,5 @@ The **Student Management DevOps CI/CD** platform is a locally hosted, multi-cont
 
 - **Dedicated Docker Network:** `student-management-network`
 - **Dedicated MySQL Volume:** `student-management-mysql-data`
-- **Separate CI/CD Job:** `StudentManagement-CI-CD` (isolated from `PeopleDesk-CI-CD`)
-- **Separate SonarQube Project Key:** `student-management-devops`
+- **Separate CI/CD Job:** `StudentMgmt-CI-CD` (isolated from `PeopleDesk-CI-CD`)
+- **Separate SonarQube Project Key:** `student-management-system`

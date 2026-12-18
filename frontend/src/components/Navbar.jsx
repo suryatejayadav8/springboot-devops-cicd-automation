@@ -29,7 +29,12 @@ export default function Navbar({ activeView, onSelectView, apiUp }) {
           <span className="brand-icon">
             <FileCode2 size={18} />
           </span>
-          <span>StudentMgmt · DevOps</span>
+          <span style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.15, textAlign: 'left' }}>
+            <span>Student Management System</span>
+            <span style={{ fontSize: '0.72rem', fontWeight: 500, color: 'var(--text-secondary)' }}>
+              Bommena Suryateja · DevOps Portfolio
+            </span>
+          </span>
         </button>
 
         <button

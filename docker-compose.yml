@@ -9,16 +9,16 @@ services:
     environment:
       SERVER_PORT: 8085
       DB_URL: ${DOCKER_DB_URL:-jdbc:mysql://student-management-mysql:3306/student_management_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true}
-      DB_USERNAME: ${DB_USERNAME:-student_user}
-      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      DB_USERNAME: ${DB_USERNAME:-${MYSQL_USER:-student_user}}
+      DB_PASSWORD: ${DB_PASSWORD:-${MYSQL_PASSWORD:?Set DB_PASSWORD or MYSQL_PASSWORD in .env}}
       DEVOPS_PROMETHEUS_URL: http://student-management-prometheus:9090
       DEVOPS_GRAFANA_URL: http://student-management-grafana:3000
       DEVOPS_JENKINS_URL: ${DEVOPS_JENKINS_URL:-http://host.docker.internal:8084}
-      DEVOPS_JENKINS_JOB: ${DEVOPS_JENKINS_JOB:-StudentManagement-CI-CD}
+      DEVOPS_JENKINS_JOB: ${DEVOPS_JENKINS_JOB:-StudentMgmt-CI-CD}
       DEVOPS_JENKINS_USER: ${DEVOPS_JENKINS_USER:-}
       DEVOPS_JENKINS_TOKEN: ${DEVOPS_JENKINS_TOKEN:-}
       DEVOPS_SONAR_URL: ${DEVOPS_SONAR_URL:-http://host.docker.internal:9000}
-      DEVOPS_SONAR_PROJECT_KEY: ${DEVOPS_SONAR_PROJECT_KEY:-student-management-devops}
+      DEVOPS_SONAR_PROJECT_KEY: ${DEVOPS_SONAR_PROJECT_KEY:-student-management-system}
       DEVOPS_SONAR_TOKEN: ${DEVOPS_SONAR_TOKEN:-}
     extra_hosts:
       - "host.docker.internal:host-gateway"

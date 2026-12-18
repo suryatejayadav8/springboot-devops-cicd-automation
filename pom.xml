@@ -20,6 +20,8 @@
 
     <properties>
         <java.version>21</java.version>
+        <sonar.projectKey>student-management-system</sonar.projectKey>
+        <sonar.projectName>Student Management System</sonar.projectName>
     </properties>
 
     <dependencies>

@@ -2,28 +2,25 @@
 
 ## Isolation Principle
 
-This pipeline runs under its own Jenkins job (`StudentManagement-CI-CD`) and its own SonarQube project (`student-management-devops`). Do **not** modify `PeopleDesk-CI-CD` or reuse its credentials.
+This pipeline runs under its own Jenkins job (`StudentMgmt-CI-CD`) and its own SonarQube project (`student-management-system`). Do **not** modify `PeopleDesk-CI-CD` or reuse its credentials.
 
 ## 1. SonarQube Setup (`http://localhost:9000`)
 
 1. Sign in to SonarQube (`http://localhost:9000`).
 2. Click **Create Project** -> **Manually**:
-   - **Project display name:** `student-management-devops`
-   - **Project key:** `student-management-devops`
+   - **Project display name:** `Student Management System`
+   - **Project key:** `student-management-system`
    - **Main branch name:** `main`
-3. Generate a **Project Analysis Token** (or User Token) dedicated to this project.
+3. Generate a **Project Analysis Token** (or User Token) dedicated to this project and configure `StudentManagementSonarQube` in Jenkins.
 4. Configure a SonarQube webhook (Administration -> Configuration -> Webhooks -> Create):
    - **Name:** `Jenkins-StudentManagement`
    - **URL:** `http://jenkins:8080/sonarqube-webhook/` (or `http://host.docker.internal:8084/sonarqube-webhook/`)
 
 ## 2. Jenkins Credentials Setup (`http://localhost:8084`)
 
-Create two new credentials under **Manage Jenkins -> Credentials -> System -> Global credentials**:
+Create credentials under **Manage Jenkins -> Credentials -> System -> Global credentials**:
 
-1. **SonarQube Token**
-   - **Kind:** `Secret text`
-   - **ID:** `student-management-sonar-token`
-   - **Secret:** Your new SonarQube project token
+1. **SonarQube Token** (configured for `StudentManagementSonarQube` server entry in Manage Jenkins -> System)
 2. **MySQL Runtime Credentials**
    - **Kind:** `Username with password`
    - **ID:** `student-management-db-creds`
@@ -33,7 +30,7 @@ Create two new credentials under **Manage Jenkins -> Credentials -> System -> Gl
 ## 3. Create Jenkins Pipeline Job
 
 1. Click **New Item** in Jenkins.
-2. Name: `StudentManagement-CI-CD`
+2. Name: `StudentMgmt-CI-CD`
 3. Type: **Pipeline** -> **OK**.
 4. Under **Build Triggers**:
    - Enable **GitHub hook trigger for GITScm polling** (for GitHub webhooks)
@@ -41,7 +38,7 @@ Create two new credentials under **Manage Jenkins -> Credentials -> System -> Gl
 5. Under **Pipeline**:
    - **Definition:** `Pipeline script from SCM`
    - **SCM:** `Git`
-   - **Repository URL:** `https://github.com/<your-username>/springboot-devops-cicd-automation.git`
+   - **Repository URL:** `https://github.com/suryatejayadav8/springboot-devops-cicd-automation.git`
    - **Branch Specifier:** `*/main`
    - **Script Path:** `Jenkinsfile`
 6. Save and click **Build Now**.

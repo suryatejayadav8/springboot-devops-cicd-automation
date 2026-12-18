@@ -23,35 +23,32 @@ export default function ContactFooter() {
           }}
         >
           <div>
-            <h3 style={{ margin: '0 0 0.3rem' }}>Connect &amp; Source Repository</h3>
+            <h3 style={{ margin: '0 0 0.25rem', fontSize: '1.05rem' }}>
+              Developed by Bommena Suryateja
+            </h3>
             <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '0.88rem' }}>
-              Replace the placeholders below with your verified contact details before publishing.
+              DevOps Portfolio Project | Spring Boot | MySQL | Docker | Jenkins
             </p>
           </div>
 
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem' }}>
-            <a href="mailto:your.email@example.com" className="btn btn-secondary btn-sm">
-              <Mail size={14} />
-              [your.email@example.com]
-            </a>
             <a
-              href="https://github.com/your-username/springboot-devops-cicd-automation"
+              href="https://github.com/suryatejayadav8/springboot-devops-cicd-automation"
               target="_blank"
               rel="noreferrer"
               className="btn btn-secondary btn-sm"
             >
               <Github size={14} />
-              [github.com/your-username/springboot-devops-cicd-automation]
+              suryatejayadav8/springboot-devops-cicd-automation
             </a>
-            <a
-              href="https://linkedin.com/in/your-profile"
-              target="_blank"
-              rel="noreferrer"
-              className="btn btn-secondary btn-sm"
-            >
+            <span className="btn btn-secondary btn-sm" title="Replace with verified email">
+              <Mail size={14} />
+              [YOUR_VERIFIED_EMAIL]
+            </span>
+            <span className="btn btn-secondary btn-sm" title="Replace with verified LinkedIn URL">
               <Linkedin size={14} />
-              [linkedin.com/in/your-profile]
-            </a>
+              [YOUR_VERIFIED_LINKEDIN_URL]
+            </span>
           </div>
         </div>
       </div>

@@ -65,11 +65,11 @@ public class DevOpsStatusService {
             @Value("${info.app.name:Student Management System}") String appName,
             @Value("${info.app.version:1.0.0}") String appVersion,
             @Value("${devops.jenkins.url:http://localhost:8084}") String jenkinsUrl,
-            @Value("${devops.jenkins.job:StudentManagement-CI-CD}") String jenkinsJob,
+            @Value("${devops.jenkins.job:StudentMgmt-CI-CD}") String jenkinsJob,
             @Value("${devops.jenkins.user:}") String jenkinsUser,
             @Value("${devops.jenkins.token:}") String jenkinsToken,
             @Value("${devops.sonar.url:http://localhost:9000}") String sonarUrl,
-            @Value("${devops.sonar.project-key:student-management-devops}") String sonarProjectKey,
+            @Value("${devops.sonar.project-key:student-management-system}") String sonarProjectKey,
             @Value("${devops.sonar.token:}") String sonarToken,
             @Value("${devops.prometheus.url:http://localhost:9090}") String prometheusUrl,
             @Value("${devops.grafana.url:http://localhost:3000}") String grafanaUrl) {

@@ -3,7 +3,7 @@ import { Boxes, CheckSquare, GitBranch, Layers, Server, Terminal } from 'lucide-
 
 const STAGES = [
   { step: '01', name: 'Git Checkout', desc: 'Pull latest source from GitHub repository.' },
-  { step: '02', name: 'Maven Build', desc: 'Compile Java 21 Spring Boot app with Maven Wrapper.' },
+  { step: '02', name: 'Backend Build', desc: 'Compile Java 21 Spring Boot app with Maven Wrapper.' },
   { step: '03', name: 'Unit & Integration Tests', desc: 'Run JUnit 5, Mockito & H2 tests; fail build on errors.' },
   { step: '04', name: 'SonarQube Analysis', desc: 'Scan code quality, bugs, vulnerabilities & code smells.' },
   { step: '05', name: 'Quality Gate', desc: 'Wait for SonarQube Quality Gate status before packaging.' },
@@ -20,7 +20,7 @@ export default function ProjectDetails() {
           <div>
             <div className="section-eyebrow">
               <Layers size={14} />
-              <span>Project Details &amp; System Design</span>
+              <span>Bommena Suryateja · System Design</span>
             </div>
             <h2 className="section-title">Architecture, CI/CD Pipeline &amp; Setup</h2>
             <p className="section-subtitle">
@@ -34,27 +34,27 @@ export default function ProjectDetails() {
             <Boxes size={18} color="#38bdf8" />
             System Architecture Diagram
           </h3>
-          <pre className="code-block">{`[ Developer Push ] ──► [ GitHub: springboot-devops-cicd-automation ]
-                                 │ (Webhook / Poll SCM)
-                                 ▼
-                    [ Jenkins: StudentManagement-CI-CD ]
-                      ├── 1. Maven Build + 22 JUnit/Mockito Tests
-                      ├── 2. SonarQube Scan (key: student-management-devops)
-                      └── 3. Docker Build & Deploy (student-management-network)
-                                 │
-          ┌──────────────────────┼──────────────────────┐
-          ▼                      ▼                      ▼
-[ React + Nginx UI ] ──► [ Spring Boot API ] ──► [ MySQL 8.4 (3307) ]
-   (Port 3000/5173)         (Port 8085)        (student-management-mysql)
-                                 │
-                                 ▼ (/actuator/prometheus)
-                        [ Prometheus (9090) ] ──► [ Grafana (3000/3001) ]`}</pre>
+          <pre className="code-block">{`[ Bommena Suryateja ] ──git push──► [ GitHub: springboot-devops-cicd-automation ]
+                                               │ (Webhook / Poll SCM)
+                                               ▼
+                                  [ Jenkins: StudentMgmt-CI-CD ]
+                                    ├── 1. Maven Build + JUnit/Mockito Tests
+                                    ├── 2. SonarQube Scan (key: student-management-system)
+                                    └── 3. Docker Build & Deploy (student-management-network)
+                                               │
+                 ┌─────────────────────────────┼─────────────────────────────┐
+                 ▼                             ▼                             ▼
+      [ React + Nginx UI ] ──────► [ Spring Boot API ] ──────► [ MySQL 8.4 (3307) ]
+        (Port 3001 / 5173)            (Port 8085/8086)       (student-management-mysql)
+                                               │
+                                               ▼ (/actuator/prometheus)
+                                      [ Prometheus (9090) ] ──► [ Grafana (3000) ]`}</pre>
         </div>
 
         <div className="card" style={{ marginBottom: '1.25rem' }}>
           <h3 style={{ marginTop: 0, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
             <GitBranch size={18} color="#34d399" />
-            8-Stage Jenkins CI/CD Pipeline (<span className="mono">StudentManagement-CI-CD</span>)
+            8-Stage Jenkins CI/CD Pipeline (<span className="mono">StudentMgmt-CI-CD</span>)
           </h3>
           <div className="pipeline-steps">
             {STAGES.map((stage) => (
@@ -93,7 +93,7 @@ cd frontend
 npm install
 npm run dev
 
-# 3. Start Monitoring + App Stack via Docker Compose
+# 3. Start Full Stack via Docker Compose
 docker compose up -d --build`}</pre>
           </div>
 
@@ -105,9 +105,9 @@ docker compose up -d --build`}</pre>
             <ul style={{ margin: 0, paddingLeft: '1.15rem', color: 'var(--text-secondary)', display: 'grid', gap: '0.5rem', fontSize: '0.9rem' }}>
               <li><CheckSquare size={14} style={{ verticalAlign: 'middle' }} /> Dedicated Docker network: <span className="mono">student-management-network</span></li>
               <li><CheckSquare size={14} style={{ verticalAlign: 'middle' }} /> Persistent MySQL volume: <span className="mono">student-management-mysql-data</span></li>
-              <li><CheckSquare size={14} style={{ verticalAlign: 'middle' }} /> Separate SonarQube key: <span className="mono">student-management-devops</span></li>
-              <li><CheckSquare size={14} style={{ verticalAlign: 'middle' }} /> Separate Jenkins job: <span className="mono">StudentManagement-CI-CD</span></li>
-              <li><CheckSquare size={14} style={{ verticalAlign: 'middle' }} /> GitHub Repo: <span className="mono">springboot-devops-cicd-automation</span></li>
+              <li><CheckSquare size={14} style={{ verticalAlign: 'middle' }} /> Separate SonarQube key: <span className="mono">student-management-system</span></li>
+              <li><CheckSquare size={14} style={{ verticalAlign: 'middle' }} /> Separate Jenkins job: <span className="mono">StudentMgmt-CI-CD</span></li>
+              <li><CheckSquare size={14} style={{ verticalAlign: 'middle' }} /> GitHub: <span className="mono">suryatejayadav8/springboot-devops-cicd-automation</span></li>
             </ul>
           </div>
         </div>

@@ -10,6 +10,27 @@ const EMPTY_FORM = {
   phone: '',
 };
 
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function validateStudentForm(form) {
+  const name = form.name.trim();
+  const email = form.email.trim();
+  const course = form.course.trim();
+  const phone = form.phone.trim();
+  const ageNum = Number(form.age);
+
+  if (!name) return 'Full Name is required.';
+  if (name.length > 100) return 'Full Name cannot exceed 100 characters.';
+  if (!email || !EMAIL_PATTERN.test(email)) return 'Please enter a valid email address.';
+  if (!course) return 'Course / Department is required.';
+  if (!Number.isInteger(ageNum) || ageNum < 1 || ageNum > 120) {
+    return 'Age must be a whole number between 1 and 120.';
+  }
+  if (!phone) return 'Phone number is required.';
+  if (phone.length > 20) return 'Phone number cannot exceed 20 characters.';
+  return '';
+}
+
 export default function StudentManager({ onDataChanged }) {
   const [students, setStudents] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -80,9 +101,16 @@ export default function StudentManager({ onDataChanged }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setSubmitting(true);
     setError('');
     setSuccess('');
+
+    const validationError = validateStudentForm(form);
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
+
+    setSubmitting(true);
 
     const payload = {
       name: form.name.trim(),
@@ -127,6 +155,7 @@ export default function StudentManager({ onDataChanged }) {
   const cancelEdit = () => {
     setEditingId(null);
     setForm(EMPTY_FORM);
+    setError('');
   };
 
   const handleDelete = async (student) => {
@@ -155,22 +184,27 @@ export default function StudentManager({ onDataChanged }) {
           <div>
             <div className="section-eyebrow">
               <Users size={14} />
-              <span>REST API Integration</span>
+              <span>Bommena Suryateja · REST API Integration</span>
             </div>
             <h2 className="section-title">Student Management System</h2>
             <p className="section-subtitle">
               Live CRUD operations connected directly to Spring Boot (<span className="mono">/api/students</span>) and MySQL 8.4.
             </p>
           </div>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={() => loadStudents(searchMode === 'name' ? searchQuery : '')}
-            disabled={loading}
-          >
-            <RefreshCw size={15} />
-            Refresh List
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+            <span className="status-pill status-muted">
+              Records: {loading ? '...' : students.length}
+            </span>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => loadStudents(searchMode === 'name' ? searchQuery : '')}
+              disabled={loading}
+            >
+              <RefreshCw size={15} />
+              {loading ? 'Refreshing...' : 'Refresh List'}
+            </button>
+          </div>
         </div>
 
         {error && <div className="alert alert-error">{error}</div>}
@@ -188,7 +222,7 @@ export default function StudentManager({ onDataChanged }) {
               )}
             </div>
 
-            <form onSubmit={handleSubmit} style={{ display: 'grid', gap: '0.85rem' }}>
+            <form onSubmit={handleSubmit} noValidate style={{ display: 'grid', gap: '0.85rem' }}>
               <div className="field">
                 <label htmlFor="student-name">Full Name</label>
                 <input
@@ -196,7 +230,7 @@ export default function StudentManager({ onDataChanged }) {
                   className="input"
                   required
                   maxLength={100}
-                  placeholder="e.g. Ananya Sharma"
+                  placeholder="e.g. Rahul Verma"
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
                 />
@@ -209,7 +243,7 @@ export default function StudentManager({ onDataChanged }) {
                   type="email"
                   className="input"
                   required
-                  placeholder="ananya@example.com"
+                  placeholder="rahul.verma@example.com"
                   value={form.email}
                   onChange={(e) => setForm({ ...form, email: e.target.value })}
                 />
@@ -234,6 +268,7 @@ export default function StudentManager({ onDataChanged }) {
                     id="student-age"
                     type="number"
                     min={1}
+                    max={120}
                     className="input"
                     required
                     placeholder="21"
@@ -296,7 +331,7 @@ export default function StudentManager({ onDataChanged }) {
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
 
-              <button type="submit" className="btn btn-secondary btn-sm">
+              <button type="submit" className="btn btn-secondary btn-sm" disabled={loading}>
                 <Search size={14} />
                 Search
               </button>
@@ -324,13 +359,13 @@ export default function StudentManager({ onDataChanged }) {
                   {loading ? (
                     <tr>
                       <td colSpan={7} style={{ textAlign: 'center', color: 'var(--text-secondary)' }}>
-                        Loading students...
+                        Loading student records from MySQL...
                       </td>
                     </tr>
                   ) : students.length === 0 ? (
                     <tr>
                       <td colSpan={7} style={{ textAlign: 'center', color: 'var(--text-secondary)' }}>
-                        No student records found.
+                        No student records found. Add a new student using the form to get started.
                       </td>
                     </tr>
                   ) : (
