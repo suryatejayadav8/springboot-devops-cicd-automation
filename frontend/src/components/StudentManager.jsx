@@ -230,7 +230,7 @@ export default function StudentManager({ onDataChanged }) {
                   className="input"
                   required
                   maxLength={100}
-                  placeholder="e.g. Rahul Verma"
+                  placeholder="e.g. Bommena Suryateja"
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
                 />
@@ -243,7 +243,7 @@ export default function StudentManager({ onDataChanged }) {
                   type="email"
                   className="input"
                   required
-                  placeholder="rahul.verma@example.com"
+                  placeholder="suryateja@example.com"
                   value={form.email}
                   onChange={(e) => setForm({ ...form, email: e.target.value })}
                 />

@@ -44,13 +44,13 @@ class StudentIntegrationTest {
     @Test
     void fullStudentCrudLifecycle_andSearch_succeeds() throws Exception {
         StudentRequest createReq = new StudentRequest(
-                "Ananya Patel", "ananya@example.com", "DevOps & Cloud", 22, "9876501234");
+                "Bommena Suryateja", "suryateja@example.com", "DevOps & Cloud", 22, "9876501234");
 
         MvcResult createResult = mockMvc.perform(post("/api/students")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(createReq)))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.name").value("Ananya Patel"))
+                .andExpect(jsonPath("$.name").value("Bommena Suryateja"))
                 .andReturn();
 
         JsonNode createdNode = objectMapper.readTree(createResult.getResponse().getContentAsString());
@@ -60,17 +60,17 @@ class StudentIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(1)));
 
-        mockMvc.perform(get("/api/students").param("name", "ananya"))
+        mockMvc.perform(get("/api/students").param("name", "suryateja"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(1)))
-                .andExpect(jsonPath("$[0].email").value("ananya@example.com"));
+                .andExpect(jsonPath("$[0].email").value("suryateja@example.com"));
 
         mockMvc.perform(get("/api/students/" + studentId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.course").value("DevOps & Cloud"));
 
         StudentRequest updateReq = new StudentRequest(
-                "Ananya Patel", "ananya@example.com", "Kubernetes & CI/CD", 23, "9876501234");
+                "Bommena Suryateja", "suryateja@example.com", "Kubernetes & CI/CD", 23, "9876501234");
         mockMvc.perform(put("/api/students/" + studentId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(updateReq)))

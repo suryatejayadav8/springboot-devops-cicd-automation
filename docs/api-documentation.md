@@ -10,8 +10,8 @@ Base URL: `http://localhost:8085`
 **Request Body (`StudentRequest`):**
 ```json
 {
-  "name": "Ananya Patel",
-  "email": "ananya@example.com",
+  "name": "Bommena Suryateja",
+  "email": "suryateja@example.com",
   "course": "DevOps & Cloud",
   "age": 22,
   "phone": "9876501234"
@@ -25,8 +25,8 @@ Base URL: `http://localhost:8085`
 
 ### List or Search Students
 `GET /api/students`  
-`GET /api/students?name=ananya`  
-`GET /api/students/search?name=ananya`
+`GET /api/students?name=suryateja`  
+`GET /api/students/search?name=suryateja`
 
 **Responses:**
 - `200 OK`: Returns JSON array of `StudentResponse`.
