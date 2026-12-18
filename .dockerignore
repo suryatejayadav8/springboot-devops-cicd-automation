@@ -1,0 +1,10 @@
+target/
+.mvn/wrapper/maven-wrapper.jar
+frontend/
+docker/
+docs/
+screenshots/
+.git/
+.env
+*.log
+*.md

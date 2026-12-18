@@ -1,0 +1,9 @@
+git
+workflow-aggregator
+junit
+sonar
+docker-workflow
+credentials-binding
+timestamper
+ws-cleanup
+github

@@ -1,0 +1,118 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: student-management-backend
+    ports:
+      - "${BACKEND_PORT:-8085}:8085"
+    environment:
+      SERVER_PORT: 8085
+      DB_URL: ${DOCKER_DB_URL:-jdbc:mysql://student-management-mysql:3306/student_management_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true}
+      DB_USERNAME: ${DB_USERNAME:-student_user}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      DEVOPS_PROMETHEUS_URL: http://student-management-prometheus:9090
+      DEVOPS_GRAFANA_URL: http://student-management-grafana:3000
+      DEVOPS_JENKINS_URL: ${DEVOPS_JENKINS_URL:-http://host.docker.internal:8084}
+      DEVOPS_JENKINS_JOB: ${DEVOPS_JENKINS_JOB:-StudentManagement-CI-CD}
+      DEVOPS_JENKINS_USER: ${DEVOPS_JENKINS_USER:-}
+      DEVOPS_JENKINS_TOKEN: ${DEVOPS_JENKINS_TOKEN:-}
+      DEVOPS_SONAR_URL: ${DEVOPS_SONAR_URL:-http://host.docker.internal:9000}
+      DEVOPS_SONAR_PROJECT_KEY: ${DEVOPS_SONAR_PROJECT_KEY:-student-management-devops}
+      DEVOPS_SONAR_TOKEN: ${DEVOPS_SONAR_TOKEN:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - student-management-network
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8085/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: student-management-frontend
+    ports:
+      - "${FRONTEND_PORT:-3001}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - student-management-network
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v3.2.1
+    container_name: student-management-prometheus
+    ports:
+      - "${PROMETHEUS_PORT:-9090}:9090"
+    volumes:
+      - ./docker/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - student_management_prometheus_data:/prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--web.enable-lifecycle"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - student-management-network
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.5.2
+    container_name: student-management-grafana
+    ports:
+      - "${GRAFANA_PORT:-3000}:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD in .env}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./docker/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./docker/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - student_management_grafana_data:/var/lib/grafana
+    depends_on:
+      - prometheus
+    networks:
+      - student-management-network
+    restart: unless-stopped
+
+  # Optional standalone MySQL service for fresh machines only.
+  # Do not use the standalone-db profile if student-management-mysql is already running.
+  mysql:
+    profiles: ["standalone-db"]
+    image: mysql:8.4
+    container_name: student-management-mysql
+    ports:
+      - "3307:3306"
+    environment:
+      MYSQL_DATABASE: student_management_db
+      MYSQL_USER: ${DB_USERNAME:-student_user}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
+    volumes:
+      - student-management-mysql-data:/var/lib/mysql
+    networks:
+      - student-management-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+networks:
+  student-management-network:
+    external: true
+
+volumes:
+  student_management_prometheus_data:
+  student_management_grafana_data:
+  student-management-mysql-data:
+    external: true

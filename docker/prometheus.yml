@@ -1,0 +1,24 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+
+  - job_name: 'student-management-app'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: ['student-management-backend:8085']
+        labels:
+          application: 'student-management'
+          environment: 'docker'
+
+  - job_name: 'student-management-host'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: ['host.docker.internal:8085']
+        labels:
+          application: 'student-management'
+          environment: 'local-host'
