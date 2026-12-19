@@ -2,14 +2,14 @@
 
 ## Isolation Principle
 
-This pipeline runs under its own Jenkins job (`StudentMgmt-CI-CD`) and its own SonarQube project (`student-management-system`). Do **not** modify `PeopleDesk-CI-CD` or reuse its credentials.
+This pipeline runs under its own Jenkins job (`StudentManagement-CI-CD`) and its own SonarQube project (`student-management-devops`). Do **not** modify `PeopleDesk-CI-CD` or reuse its credentials.
 
 ## 1. SonarQube Setup (`http://localhost:9000`)
 
 1. Sign in to SonarQube (`http://localhost:9000`).
 2. Click **Create Project** -> **Manually**:
-   - **Project display name:** `Student Management System`
-   - **Project key:** `student-management-system`
+   - **Project display name:** `student-management-devops`
+   - **Project key:** `student-management-devops`
    - **Main branch name:** `main`
 3. Generate a **Project Analysis Token** (or User Token) dedicated to this project and configure `StudentManagementSonarQube` in Jenkins.
 4. Configure a SonarQube webhook (Administration -> Configuration -> Webhooks -> Create):
@@ -20,7 +20,7 @@ This pipeline runs under its own Jenkins job (`StudentMgmt-CI-CD`) and its own S
 
 Create credentials under **Manage Jenkins -> Credentials -> System -> Global credentials**:
 
-1. **SonarQube Token** (configured for `StudentManagementSonarQube` server entry in Manage Jenkins -> System)
+1. **SonarQube Token** (`student-management-sonar-token`, configured for `StudentManagementSonarQube` server entry in Manage Jenkins -> System)
 2. **MySQL Runtime Credentials**
    - **Kind:** `Username with password`
    - **ID:** `student-management-db-creds`
@@ -30,7 +30,7 @@ Create credentials under **Manage Jenkins -> Credentials -> System -> Global cre
 ## 3. Create Jenkins Pipeline Job
 
 1. Click **New Item** in Jenkins.
-2. Name: `StudentMgmt-CI-CD`
+2. Name: `StudentManagement-CI-CD`
 3. Type: **Pipeline** -> **OK**.
 4. Under **Build Triggers**:
    - Enable **GitHub hook trigger for GITScm polling** (for GitHub webhooks)
@@ -46,10 +46,10 @@ Create credentials under **Manage Jenkins -> Credentials -> System -> Global cre
 ## 4. Pipeline Stages Summary
 
 1. **Checkout:** Clones repository from GitHub.
-2. **Maven Build:** Runs `./mvnw clean compile -DskipTests -B`.
+2. **Maven Build:** Runs `./mvnw clean package -DskipTests -B`.
 3. **Unit & Integration Tests:** Runs `./mvnw test -B` and archives JUnit XML reports; aborts pipeline if any test fails.
-4. **SonarQube Analysis:** Executes `./mvnw sonar:sonar` using `student-management-sonar-token`.
+4. **SonarQube Analysis:** Executes `./mvnw sonar:sonar` via `StudentManagementSonarQube`.
 5. **Quality Gate:** Calls `waitForQualityGate abortPipeline: true`.
-6. **Docker Image Build:** Builds `student-management-backend:${BUILD_NUMBER}` and `student-management-frontend:${BUILD_NUMBER}`.
-7. **Deployment:** Deploys both containers onto `student-management-network` using `student-management-db-creds`.
-8. **Health Verification:** Polls `/actuator/health` until `"status":"UP"` is confirmed.
+6. **Docker Image Build:** Builds `student-management-ci-backend:${BUILD_NUMBER}` and `student-management-ci-frontend:${BUILD_NUMBER}`.
+7. **Deployment:** Deploys both CI containers (`8087` / `3002`) onto `student-management-network` using `student-management-db-creds`.
+8. **Health Verification:** Polls `http://host.docker.internal:8087/actuator/health` and `http://host.docker.internal:3002/`.

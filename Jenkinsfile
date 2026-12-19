@@ -13,8 +13,8 @@
     }
 
     environment {
-        PROJECT_NAME = 'student-management-system'
-        SONAR_PROJECT_KEY = 'student-management-system'
+        PROJECT_NAME = 'student-management-devops'
+        SONAR_PROJECT_KEY = 'student-management-devops'
 
         BACKEND_IMAGE = "student-management-ci-backend:${BUILD_NUMBER}"
         FRONTEND_IMAGE = "student-management-ci-frontend:${BUILD_NUMBER}"

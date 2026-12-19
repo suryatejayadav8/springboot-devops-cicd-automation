@@ -346,6 +346,7 @@ export default function StudentManager({ onDataChanged }) {
               <table>
                 <thead>
                   <tr>
+                    <th>S.No.</th>
                     <th>ID</th>
                     <th>Name</th>
                     <th>Email</th>
@@ -358,19 +359,20 @@ export default function StudentManager({ onDataChanged }) {
                 <tbody>
                   {loading ? (
                     <tr>
-                      <td colSpan={7} style={{ textAlign: 'center', color: 'var(--text-secondary)' }}>
+                      <td colSpan={8} style={{ textAlign: 'center', color: 'var(--text-secondary)' }}>
                         Loading student records from MySQL...
                       </td>
                     </tr>
                   ) : students.length === 0 ? (
                     <tr>
-                      <td colSpan={7} style={{ textAlign: 'center', color: 'var(--text-secondary)' }}>
+                      <td colSpan={8} style={{ textAlign: 'center', color: 'var(--text-secondary)' }}>
                         No student records found. Add a new student using the form to get started.
                       </td>
                     </tr>
                   ) : (
-                    students.map((student) => (
+                    students.map((student, index) => (
                       <tr key={student.id}>
+                        <td>{index + 1}</td>
                         <td className="mono">{student.id}</td>
                         <td style={{ fontWeight: 600 }}>{student.name}</td>
                         <td style={{ color: 'var(--text-secondary)' }}>{student.email}</td>

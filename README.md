@@ -10,8 +10,8 @@ Developed by **Bommena Suryateja** — an end-to-end **DevOps Portfolio Project*
 - **Backend:** Spring Boot 4.0.10 (Java 21)
 - **Database:** MySQL 8.4
 - **API:** REST API (`/api/students`, `/api/devops/overview`, `/actuator/*`)
-- **CI/CD:** Jenkins (`StudentMgmt-CI-CD`)
-- **Code Quality:** SonarQube (`student-management-system`)
+- **CI/CD:** Jenkins (`StudentManagement-CI-CD`)
+- **Code Quality:** SonarQube (`student-management-devops`)
 - **Containerization:** Docker & Docker Compose
 - **Source Control:** GitHub (`https://github.com/suryatejayadav8/springboot-devops-cicd-automation`)
 
@@ -19,8 +19,8 @@ Developed by **Bommena Suryateja** — an end-to-end **DevOps Portfolio Project*
 
 - Full Student Management CRUD (`GET`, `POST`, `PUT`, `DELETE`), search by ID and name, client + server Jakarta validation, duplicate email protection (`409 Conflict`), and global exception handling.
 - CORS-enabled `/api/**` and `/actuator/**` endpoints supporting Vite dev (`5173`), Docker Compose Nginx (`3001`), and Jenkins CI Nginx (`3002`) without `403` errors.
-- Live DevOps Telemetry Dashboard with real-time JVM memory, CPU, HTTP latency charts (Recharts), verified MySQL connection status, and honest reachability status for Jenkins, SonarQube, Prometheus, and Grafana.
-- 22 JUnit 5, Mockito, WebMvc, and H2 integration tests.
+- Live DevOps Telemetry Dashboard with real-time JVM memory, CPU, HTTP latency charts (Recharts), verified MySQL connection status, and authenticated Jenkins & SonarQube integration status.
+- 25 JUnit 5, Mockito, WebMvc, and H2 integration tests.
 
 ## Architecture
 
@@ -28,15 +28,15 @@ Developed by **Bommena Suryateja** — an end-to-end **DevOps Portfolio Project*
 [ Developer: Bommena Suryateja ] ──git push──► [ GitHub: springboot-devops-cicd-automation ]
                                                          │ (Webhook / Poll SCM)
                                                          ▼
-                                            [ Jenkins: StudentMgmt-CI-CD ]
+                                            [ Jenkins: StudentManagement-CI-CD ]
                                               1. Checkout ──► 2. Maven Build ──► 3. Unit & Integration Tests
-                                              4. SonarQube Scan (student-management-system) ──► 5. Quality Gate
-                                              6. Docker Build ──► 7. Container Deploy ──► 8. Health Check
+                                              4. SonarQube Scan (student-management-devops) ──► 5. Quality Gate
+                                              6. Docker Build ──► 7. CI Deploy (8087 / 3002) ──► 8. Health Check
                                                          │
         ┌────────────────────────────────────────────────┼────────────────────────────────────────────────┐
         ▼                                                ▼                                                ▼
 [ React + Nginx UI ] ────────────────────────► [ Spring Boot API ] ────────────────────────► [ MySQL 8.4 ]
-  (Port 3001 / 5173)                              (Port 8085 / 8086)                      (student-management-mysql)
+  (Port 3001 / 5173)                               (Port 8086)                           (student-management-mysql)
                                                          │
                                                          ▼ (/actuator/prometheus)
                                                 [ Prometheus (9090) ] ─────────────────────► [ Grafana (3000) ]
@@ -118,9 +118,9 @@ docker compose down
 
 ## Jenkins CI/CD & SonarQube Integration
 
-- **Jenkins Job:** `StudentMgmt-CI-CD` (isolated from `PeopleDesk-CI-CD`)
-- **SonarQube Project Key:** `student-management-system`
-- **Pipeline Stages:** Checkout -> Maven Build -> Unit & Integration Tests -> SonarQube Analysis -> Quality Gate -> Docker Image Build -> Deployment -> Health Verification.
+- **Jenkins Job:** `StudentManagement-CI-CD` (isolated from `PeopleDesk-CI-CD`)
+- **SonarQube Project Key:** `student-management-devops`
+- **Pipeline Stages:** Checkout -> Maven Build -> Unit & Integration Tests -> SonarQube Analysis -> Quality Gate -> Docker Image Build -> Deployment (`8087` / `3002`) -> Health Verification.
 - See [docs/pipeline-guide.md](docs/pipeline-guide.md) for complete setup instructions.
 
 ## API Endpoints

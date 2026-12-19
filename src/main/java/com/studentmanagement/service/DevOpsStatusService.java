@@ -25,9 +25,11 @@ import java.sql.Connection;
 import java.sql.DatabaseMetaData;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Base64;
 import java.util.Collection;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
@@ -35,7 +37,7 @@ import java.util.concurrent.TimeUnit;
 public class DevOpsStatusService {
 
     private static final double BYTES_PER_MB = 1024.0 * 1024.0;
-    private static final Duration HTTP_TIMEOUT = Duration.ofSeconds(2);
+    private static final Duration HTTP_TIMEOUT = Duration.ofSeconds(3);
 
     private final DataSource dataSource;
     private final StudentRepository studentRepository;
@@ -65,11 +67,11 @@ public class DevOpsStatusService {
             @Value("${info.app.name:Student Management System}") String appName,
             @Value("${info.app.version:1.0.0}") String appVersion,
             @Value("${devops.jenkins.url:http://localhost:8084}") String jenkinsUrl,
-            @Value("${devops.jenkins.job:StudentMgmt-CI-CD}") String jenkinsJob,
+            @Value("${devops.jenkins.job:StudentManagement-CI-CD}") String jenkinsJob,
             @Value("${devops.jenkins.user:}") String jenkinsUser,
             @Value("${devops.jenkins.token:}") String jenkinsToken,
             @Value("${devops.sonar.url:http://localhost:9000}") String sonarUrl,
-            @Value("${devops.sonar.project-key:student-management-system}") String sonarProjectKey,
+            @Value("${devops.sonar.project-key:student-management-devops}") String sonarProjectKey,
             @Value("${devops.sonar.token:}") String sonarToken,
             @Value("${devops.prometheus.url:http://localhost:9090}") String prometheusUrl,
             @Value("${devops.grafana.url:http://localhost:3000}") String grafanaUrl) {
@@ -82,12 +84,12 @@ public class DevOpsStatusService {
         this.appName = appName;
         this.appVersion = appVersion;
         this.jenkinsUrl = trimTrailingSlash(jenkinsUrl);
-        this.jenkinsJob = jenkinsJob;
-        this.jenkinsUser = jenkinsUser;
-        this.jenkinsToken = jenkinsToken;
+        this.jenkinsJob = jenkinsJob == null ? "" : jenkinsJob.trim();
+        this.jenkinsUser = jenkinsUser == null ? "" : jenkinsUser.trim();
+        this.jenkinsToken = jenkinsToken == null ? "" : jenkinsToken.trim();
         this.sonarUrl = trimTrailingSlash(sonarUrl);
-        this.sonarProjectKey = sonarProjectKey;
-        this.sonarToken = sonarToken;
+        this.sonarProjectKey = sonarProjectKey == null ? "" : sonarProjectKey.trim();
+        this.sonarToken = sonarToken == null ? "" : sonarToken.trim();
         this.prometheusUrl = trimTrailingSlash(prometheusUrl);
         this.grafanaUrl = trimTrailingSlash(grafanaUrl);
     }
@@ -186,100 +188,191 @@ public class DevOpsStatusService {
     }
 
     private ServiceStatus checkJenkins() {
-        if (!externalChecksEnabled || jenkinsUrl.isBlank()) {
-            return notConfigured("Jenkins", jenkinsUrl, "External integration checks disabled or URL not set");
+        if (!externalChecksEnabled || jenkinsUrl.isBlank() || jenkinsJob.isBlank()) {
+            return notConfigured("Jenkins", jenkinsUrl,
+                    "Set DEVOPS_JENKINS_URL, DEVOPS_JENKINS_JOB, DEVOPS_JENKINS_USER, and DEVOPS_JENKINS_TOKEN");
         }
+        String encodedJob = URLEncoder.encode(jenkinsJob, StandardCharsets.UTF_8).replace("+", "%20");
+        String jobUrl = jenkinsUrl + "/job/" + encodedJob;
+
         try {
-            String jobPath = "/job/" + URLEncoder.encode(jenkinsJob, StandardCharsets.UTF_8).replace("+", "%20")
-                    + "/api/json?tree=name,color,lastBuild[number,result,timestamp,url],lastSuccessfulBuild[number,timestamp],lastFailedBuild[number,timestamp]";
+            String tree = "name,url,color,lastBuild[number,result,building,duration,timestamp,url],"
+                    + "lastSuccessfulBuild[number,timestamp],lastFailedBuild[number,timestamp],"
+                    + "builds[number,result,building,duration,timestamp]{0,5}";
             HttpRequest.Builder reqBuilder = HttpRequest.newBuilder()
-                    .uri(URI.create(jenkinsUrl + jobPath))
+                    .uri(URI.create(jobUrl + "/api/json?tree=" + URLEncoder.encode(tree, StandardCharsets.UTF_8)))
                     .timeout(HTTP_TIMEOUT)
                     .GET();
-            if (!jenkinsUser.isBlank() && !jenkinsToken.isBlank()) {
+
+            boolean hasCredentials = !jenkinsUser.isBlank() && !jenkinsToken.isBlank();
+            if (hasCredentials) {
                 String auth = Base64.getEncoder().encodeToString(
                         (jenkinsUser + ":" + jenkinsToken).getBytes(StandardCharsets.UTF_8));
                 reqBuilder.header("Authorization", "Basic " + auth);
             }
 
             HttpResponse<String> response = httpClient.send(reqBuilder.build(), HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() == 401 || response.statusCode() == 403) {
+                return new ServiceStatus("Jenkins", "AUTH_REQUIRED", true, jobUrl,
+                        "Jenkins reachable, authentication required. Set DEVOPS_JENKINS_USER and DEVOPS_JENKINS_TOKEN in .env",
+                        Map.of("jobName", jenkinsJob, "jobUrl", jobUrl, "httpStatus", response.statusCode()));
+            }
             if (response.statusCode() == 200) {
+                if (!hasCredentials) {
+                    return new ServiceStatus("Jenkins", "AUTH_REQUIRED", true, jobUrl,
+                            "Set DEVOPS_JENKINS_USER and DEVOPS_JENKINS_TOKEN for authenticated Jenkins access",
+                            Map.of("jobName", jenkinsJob, "jobUrl", jobUrl));
+                }
+
                 JsonNode root = objectMapper.readTree(response.body());
+                JsonNode lastBuild = root.path("lastBuild");
+                boolean hasBuild = !lastBuild.isMissingNode() && !lastBuild.isNull() && lastBuild.path("number").asInt(0) > 0;
+
+                String buildStatus;
+                if (!hasBuild) {
+                    buildStatus = "NOT_BUILT";
+                } else if (lastBuild.path("building").asBoolean(false)) {
+                    buildStatus = "BUILDING";
+                } else {
+                    buildStatus = lastBuild.path("result").asString("BUILDING");
+                }
+
                 Map<String, Object> details = new LinkedHashMap<>();
                 details.put("jobName", root.path("name").asString(jenkinsJob));
-                details.put("color", root.path("color").asString("unknown"));
-                details.put("lastBuildNumber", root.path("lastBuild").path("number").asInt(0));
-                details.put("lastBuildResult", root.path("lastBuild").path("result").asString("IN_PROGRESS"));
+                details.put("jobUrl", jobUrl);
+                details.put("lastBuildNumber", hasBuild ? lastBuild.path("number").asInt(0) : null);
+                details.put("lastBuildResult", buildStatus);
+                details.put("lastBuildDurationMs", hasBuild ? lastBuild.path("duration").asLong(0) : null);
+                details.put("lastBuildTimestamp", hasBuild ? toIsoTime(lastBuild.path("timestamp").asLong(0)) : null);
                 details.put("lastSuccessfulBuild", root.path("lastSuccessfulBuild").path("number").asInt(0));
                 details.put("lastFailedBuild", root.path("lastFailedBuild").path("number").asInt(0));
-                return new ServiceStatus("Jenkins", "CONNECTED", true, jenkinsUrl,
-                        "Connected to job " + jenkinsJob, details);
-            }
-            if (response.statusCode() == 401 || response.statusCode() == 403) {
-                return new ServiceStatus("Jenkins", "AUTH_REQUIRED", true, jenkinsUrl,
-                        "Jenkins reachable; set DEVOPS_JENKINS_USER and DEVOPS_JENKINS_TOKEN to read job builds",
-                        Map.of("jobName", jenkinsJob, "httpStatus", response.statusCode()));
+
+                List<Map<String, Object>> recentBuilds = new ArrayList<>();
+                JsonNode buildsNode = root.path("builds");
+                if (buildsNode.isArray()) {
+                    for (JsonNode b : buildsNode) {
+                        Map<String, Object> entry = new LinkedHashMap<>();
+                        entry.put("number", b.path("number").asInt(0));
+                        entry.put("result", b.path("building").asBoolean(false)
+                                ? "BUILDING" : b.path("result").asString("UNKNOWN"));
+                        entry.put("durationMs", b.path("duration").asLong(0));
+                        entry.put("timestamp", toIsoTime(b.path("timestamp").asLong(0)));
+                        recentBuilds.add(entry);
+                    }
+                }
+                details.put("recentBuilds", recentBuilds);
+
+                String msg = hasBuild
+                        ? "Build #" + lastBuild.path("number").asInt() + " (" + buildStatus + ")"
+                        : "Connected to job '" + jenkinsJob + "' (no builds executed yet)";
+
+                return new ServiceStatus("Jenkins", "CONNECTED", true, jobUrl, msg, details);
             }
             if (response.statusCode() == 404) {
-                return new ServiceStatus("Jenkins", "JOB_NOT_FOUND", true, jenkinsUrl,
-                        "Jenkins reachable, but job '" + jenkinsJob + "' is not created yet",
-                        Map.of("jobName", jenkinsJob, "httpStatus", 404));
+                if (!hasCredentials) {
+                    return new ServiceStatus("Jenkins", "AUTH_REQUIRED", true, jobUrl,
+                            "Set DEVOPS_JENKINS_USER and DEVOPS_JENKINS_TOKEN in .env to read job '" + jenkinsJob + "'",
+                            Map.of("jobName", jenkinsJob, "jobUrl", jobUrl, "httpStatus", 404));
+                }
+                return new ServiceStatus("Jenkins", "UNAVAILABLE", true, jobUrl,
+                        "Jenkins job '" + jenkinsJob + "' was not found (HTTP 404)",
+                        Map.of("jobName", jenkinsJob, "jobUrl", jobUrl, "httpStatus", 404));
             }
-            return new ServiceStatus("Jenkins", "UNAVAILABLE", true, jenkinsUrl,
+            return new ServiceStatus("Jenkins", "UNAVAILABLE", true, jobUrl,
                     "Unexpected HTTP status " + response.statusCode(),
-                    Map.of("httpStatus", response.statusCode()));
+                    Map.of("jobName", jenkinsJob, "jobUrl", jobUrl, "httpStatus", response.statusCode()));
         } catch (Exception ex) {
-            return new ServiceStatus("Jenkins", "NOT_CONNECTED", true, jenkinsUrl,
-                    "Jenkins service not reachable at " + jenkinsUrl, Map.of());
+            return new ServiceStatus("Jenkins", "NOT_CONNECTED", true, jobUrl,
+                    "Jenkins service not reachable at " + jenkinsUrl,
+                    Map.of("jobName", jenkinsJob, "jobUrl", jobUrl));
         }
     }
 
     private ServiceStatus checkSonarQube() {
-        if (!externalChecksEnabled || sonarUrl.isBlank()) {
-            return notConfigured("SonarQube", sonarUrl, "External integration checks disabled or URL not set");
+        if (!externalChecksEnabled || sonarUrl.isBlank() || sonarProjectKey.isBlank()) {
+            return notConfigured("SonarQube", sonarUrl,
+                    "Set DEVOPS_SONAR_URL, DEVOPS_SONAR_PROJECT_KEY, and DEVOPS_SONAR_TOKEN");
         }
+        String encodedKey = URLEncoder.encode(sonarProjectKey, StandardCharsets.UTF_8);
+        String projectUrl = sonarUrl + "/dashboard?id=" + encodedKey;
+
         try {
-            String encodedKey = URLEncoder.encode(sonarProjectKey, StandardCharsets.UTF_8);
+            HttpResponse<String> componentResp = sendSonarGet(
+                    sonarUrl + "/api/components/show?component=" + encodedKey);
+
+            if (componentResp.statusCode() == 401 || componentResp.statusCode() == 403) {
+                return new ServiceStatus("SonarQube", "AUTH_REQUIRED", true, projectUrl,
+                        "SonarQube reachable; set DEVOPS_SONAR_TOKEN in .env to authenticate",
+                        Map.of("projectKey", sonarProjectKey, "projectUrl", projectUrl,
+                                "httpStatus", componentResp.statusCode()));
+            }
+            if (componentResp.statusCode() == 404) {
+                return new ServiceStatus("SonarQube", "NO_ANALYSIS", true, projectUrl,
+                        "SonarQube project '" + sonarProjectKey + "' has no analysis yet",
+                        Map.of("projectKey", sonarProjectKey, "projectUrl", projectUrl));
+            }
+            if (componentResp.statusCode() != 200) {
+                return new ServiceStatus("SonarQube", "UNAVAILABLE", true, projectUrl,
+                        "SonarQube returned HTTP " + componentResp.statusCode(),
+                        Map.of("projectKey", sonarProjectKey, "projectUrl", projectUrl,
+                                "httpStatus", componentResp.statusCode()));
+            }
+
+            JsonNode compNode = objectMapper.readTree(componentResp.body()).path("component");
+            String projectName = compNode.path("name").asString(sonarProjectKey);
+            String analysisDate = compNode.path("analysisDate").asString("");
+
+            Map<String, Object> details = new LinkedHashMap<>();
+            details.put("projectName", projectName);
+            details.put("projectKey", sonarProjectKey);
+            details.put("projectUrl", projectUrl);
+            if (!analysisDate.isBlank()) {
+                details.put("analysisDate", analysisDate);
+            }
+
             HttpResponse<String> qgResponse = sendSonarGet(
                     sonarUrl + "/api/qualitygates/project_status?projectKey=" + encodedKey);
+            if (qgResponse.statusCode() == 401 || qgResponse.statusCode() == 403) {
+                return new ServiceStatus("SonarQube", "AUTH_REQUIRED", true, projectUrl,
+                        "SonarQube reachable; set DEVOPS_SONAR_TOKEN in .env to read quality gate",
+                        Map.of("projectName", projectName, "projectKey", sonarProjectKey,
+                                "projectUrl", projectUrl, "httpStatus", qgResponse.statusCode()));
+            }
 
+            String gateStatus = "NONE";
             if (qgResponse.statusCode() == 200) {
-                JsonNode qgRoot = objectMapper.readTree(qgResponse.body());
-                String gateStatus = qgRoot.path("projectStatus").path("status").asString("NONE");
+                gateStatus = objectMapper.readTree(qgResponse.body())
+                        .path("projectStatus").path("status").asString("NONE");
+            }
+            details.put("qualityGate", gateStatus);
 
-                Map<String, Object> details = new LinkedHashMap<>();
-                details.put("projectKey", sonarProjectKey);
-                details.put("qualityGate", gateStatus);
-
-                HttpResponse<String> measuresResp = sendSonarGet(
-                        sonarUrl + "/api/measures/component?component=" + encodedKey
-                                + "&metricKeys=bugs,vulnerabilities,code_smells,coverage");
-                if (measuresResp.statusCode() == 200) {
-                    JsonNode measures = objectMapper.readTree(measuresResp.body())
-                            .path("component").path("measures");
-                    for (JsonNode m : measures) {
-                        details.put(m.path("metric").asString(), m.path("value").asString());
+            HttpResponse<String> measuresResp = sendSonarGet(
+                    sonarUrl + "/api/measures/component?component=" + encodedKey
+                            + "&metricKeys=bugs,vulnerabilities,code_smells,coverage,duplicated_lines_density,ncloc");
+            if (measuresResp.statusCode() == 200) {
+                JsonNode measures = objectMapper.readTree(measuresResp.body())
+                        .path("component").path("measures");
+                for (JsonNode m : measures) {
+                    String metricKey = m.path("metric").asString();
+                    String metricVal = m.path("value").asString();
+                    if (!metricKey.isBlank() && !metricVal.isBlank()) {
+                        details.put(metricKey, metricVal);
                     }
                 }
-                return new ServiceStatus("SonarQube", "CONNECTED", true, sonarUrl,
-                        "Quality Gate: " + gateStatus, details);
             }
-            if (qgResponse.statusCode() == 401 || qgResponse.statusCode() == 403) {
-                return new ServiceStatus("SonarQube", "AUTH_REQUIRED", true, sonarUrl,
-                        "SonarQube reachable; set DEVOPS_SONAR_TOKEN to read project quality gate",
-                        Map.of("projectKey", sonarProjectKey, "httpStatus", qgResponse.statusCode()));
+
+            if ("NONE".equals(gateStatus) && analysisDate.isBlank()) {
+                return new ServiceStatus("SonarQube", "NO_ANALYSIS", true, projectUrl,
+                        "Project '" + projectName + "' exists in SonarQube but has not been analyzed yet",
+                        details);
             }
-            if (qgResponse.statusCode() == 404) {
-                return new ServiceStatus("SonarQube", "NOT_ANALYZED", true, sonarUrl,
-                        "SonarQube reachable, project '" + sonarProjectKey + "' has not been analyzed yet",
-                        Map.of("projectKey", sonarProjectKey, "httpStatus", 404));
-            }
-            return new ServiceStatus("SonarQube", "UNAVAILABLE", true, sonarUrl,
-                    "Unexpected HTTP status " + qgResponse.statusCode(),
-                    Map.of("httpStatus", qgResponse.statusCode()));
+
+            return new ServiceStatus("SonarQube", "CONNECTED", true, projectUrl,
+                    "Quality Gate: " + gateStatus, details);
         } catch (Exception ex) {
-            return new ServiceStatus("SonarQube", "NOT_CONNECTED", true, sonarUrl,
-                    "SonarQube service not reachable at " + sonarUrl, Map.of());
+            return new ServiceStatus("SonarQube", "NOT_CONNECTED", true, projectUrl,
+                    "SonarQube service not reachable at " + sonarUrl,
+                    Map.of("projectKey", sonarProjectKey, "projectUrl", projectUrl));
         }
     }
 
@@ -375,6 +468,10 @@ public class DevOpsStatusService {
 
     private ServiceStatus notConfigured(String name, String url, String message) {
         return new ServiceStatus(name, "NOT_CONFIGURED", false, url, message, Map.of());
+    }
+
+    private static String toIsoTime(long epochMillis) {
+        return epochMillis > 0 ? Instant.ofEpochMilli(epochMillis).toString() : null;
     }
 
     private static String trimTrailingSlash(String value) {

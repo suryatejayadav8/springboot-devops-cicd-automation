@@ -37,15 +37,15 @@ export default function ProjectDetails() {
           <pre className="code-block">{`[ Bommena Suryateja ] ──git push──► [ GitHub: springboot-devops-cicd-automation ]
                                                │ (Webhook / Poll SCM)
                                                ▼
-                                  [ Jenkins: StudentMgmt-CI-CD ]
+                                  [ Jenkins: StudentManagement-CI-CD ]
                                     ├── 1. Maven Build + JUnit/Mockito Tests
-                                    ├── 2. SonarQube Scan (key: student-management-system)
-                                    └── 3. Docker Build & Deploy (student-management-network)
+                                    ├── 2. SonarQube Scan (key: student-management-devops)
+                                    └── 3. Docker Build & Deploy (CI: 8087 / 3002)
                                                │
                  ┌─────────────────────────────┼─────────────────────────────┐
                  ▼                             ▼                             ▼
       [ React + Nginx UI ] ──────► [ Spring Boot API ] ──────► [ MySQL 8.4 (3307) ]
-        (Port 3001 / 5173)            (Port 8085/8086)       (student-management-mysql)
+         (Port 3001)                   (Port 8086)          (student-management-mysql)
                                                │
                                                ▼ (/actuator/prometheus)
                                       [ Prometheus (9090) ] ──► [ Grafana (3000) ]`}</pre>
@@ -54,7 +54,7 @@ export default function ProjectDetails() {
         <div className="card" style={{ marginBottom: '1.25rem' }}>
           <h3 style={{ marginTop: 0, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
             <GitBranch size={18} color="#34d399" />
-            8-Stage Jenkins CI/CD Pipeline (<span className="mono">StudentMgmt-CI-CD</span>)
+            8-Stage Jenkins CI/CD Pipeline (<span className="mono">StudentManagement-CI-CD</span>)
           </h3>
           <div className="pipeline-steps">
             {STAGES.map((stage) => (
@@ -105,8 +105,8 @@ docker compose up -d --build`}</pre>
             <ul style={{ margin: 0, paddingLeft: '1.15rem', color: 'var(--text-secondary)', display: 'grid', gap: '0.5rem', fontSize: '0.9rem' }}>
               <li><CheckSquare size={14} style={{ verticalAlign: 'middle' }} /> Dedicated Docker network: <span className="mono">student-management-network</span></li>
               <li><CheckSquare size={14} style={{ verticalAlign: 'middle' }} /> Persistent MySQL volume: <span className="mono">student-management-mysql-data</span></li>
-              <li><CheckSquare size={14} style={{ verticalAlign: 'middle' }} /> Separate SonarQube key: <span className="mono">student-management-system</span></li>
-              <li><CheckSquare size={14} style={{ verticalAlign: 'middle' }} /> Separate Jenkins job: <span className="mono">StudentMgmt-CI-CD</span></li>
+              <li><CheckSquare size={14} style={{ verticalAlign: 'middle' }} /> Separate SonarQube key: <span className="mono">student-management-devops</span></li>
+              <li><CheckSquare size={14} style={{ verticalAlign: 'middle' }} /> Separate Jenkins job: <span className="mono">StudentManagement-CI-CD</span></li>
               <li><CheckSquare size={14} style={{ verticalAlign: 'middle' }} /> GitHub: <span className="mono">suryatejayadav8/springboot-devops-cicd-automation</span></li>
             </ul>
           </div>

@@ -22,7 +22,7 @@ const PIPELINE_HIGHLIGHTS = [
   '1. Git Checkout (GitHub SCM)',
   '2. Backend Build (Maven & Java 21)',
   '3. Unit & Integration Tests (JUnit 5 & Mockito)',
-  '4. SonarQube Code Analysis (student-management-system)',
+  '4. SonarQube Code Analysis (student-management-devops)',
   '5. Quality Gate Verification',
   '6. Docker Image Build & Container Deployment',
 ];
@@ -113,13 +113,13 @@ export default function HeroSection({ overview, onNavigate }) {
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span style={{ color: 'var(--text-secondary)' }}>Jenkins Job</span>
                 <span className="mono" style={{ fontSize: '0.82rem', color: 'var(--text-primary)' }}>
-                  StudentMgmt-CI-CD
+                  StudentManagement-CI-CD
                 </span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span style={{ color: 'var(--text-secondary)' }}>SonarQube Key</span>
                 <span className="mono" style={{ fontSize: '0.82rem', color: 'var(--text-primary)' }}>
-                  student-management-system
+                  student-management-devops
                 </span>
               </div>
             </div>
