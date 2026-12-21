@@ -52,17 +52,19 @@ pipeline {
             }
         }
 
-        stage('4. SonarQube Analysis') {
-            steps {
-                withSonarQubeEnv('StudentManagementSonarQube') {
-                    sh '''
-                        ./mvnw sonar:sonar -B \
-                          -Dsonar.projectKey=${SONAR_PROJECT_KEY} \
-                          -Dsonar.projectName="${PROJECT_NAME}"
-                    '''
-                }
-            }
+        
+stage('4. SonarQube Analysis') {
+    steps {
+        withSonarQubeEnv('StudentManagementSonarQube') {
+            sh '''
+                ./mvnw org.sonarsource.scanner.maven:sonar-maven-plugin:5.2.0.4988:sonar -B \
+                  -Dsonar.projectKey=${SONAR_PROJECT_KEY} \
+                  -Dsonar.projectName="${PROJECT_NAME}"
+            '''
         }
+    }
+}
+
 
         stage('5. Quality Gate') {
             steps {
