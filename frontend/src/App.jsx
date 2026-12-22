@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import Sidebar from './components/Sidebar';
 import Navbar from './components/Navbar';
 import HeroSection from './components/HeroSection';
 import StudentManager from './components/StudentManager';
@@ -11,10 +12,12 @@ const MAX_HISTORY_POINTS = 15;
 
 export default function App() {
   const [activeView, setActiveView] = useState('overview');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [overview, setOverview] = useState(null);
   const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [hasCheckedApi, setHasCheckedApi] = useState(false);
 
   const fetchOverview = useCallback(async () => {
     setLoading(true);
@@ -22,6 +25,7 @@ export default function App() {
       const data = await devopsApi.getOverview();
       setOverview(data);
       setError('');
+      setHasCheckedApi(true);
 
       if (data?.metrics) {
         const label = new Date().toLocaleTimeString([], {
@@ -40,7 +44,9 @@ export default function App() {
         ]);
       }
     } catch (err) {
+      setOverview(null);
       setError(err.message || 'Unable to reach /api/devops/overview');
+      setHasCheckedApi(true);
     } finally {
       setLoading(false);
     }
@@ -48,21 +54,55 @@ export default function App() {
 
   useEffect(() => {
     fetchOverview();
-    const timer = setInterval(fetchOverview, 5000);
+    const timer = setInterval(fetchOverview, 10000);
     return () => clearInterval(timer);
   }, [fetchOverview]);
 
-  const apiUp = overview?.application?.status === 'UP';
+  const apiStatus = !hasCheckedApi
+    ? 'CHECKING'
+    : overview?.application?.status === 'UP'
+    ? 'UP'
+    : 'OFFLINE';
 
   return (
-    <div>
-      <Navbar activeView={activeView} onSelectView={setActiveView} apiUp={apiUp} />
+    <div className="app-shell">
+      <Sidebar
+        activeView={activeView}
+        onSelectView={setActiveView}
+        apiStatus={apiStatus}
+        overview={overview}
+        mobileOpen={mobileMenuOpen}
+        onCloseMobile={() => setMobileMenuOpen(false)}
+      />
 
-      <main>
-        {activeView === 'overview' && (
-          <>
-            <HeroSection overview={overview} onNavigate={setActiveView} />
-            <StudentManager onDataChanged={fetchOverview} />
+      <div className="main-shell">
+        <Navbar
+          activeView={activeView}
+          apiStatus={apiStatus}
+          loading={loading}
+          onRefresh={fetchOverview}
+          onOpenMobileMenu={() => setMobileMenuOpen(true)}
+        />
+
+        <main style={{ flex: 1 }}>
+          {activeView === 'overview' && (
+            <>
+              <HeroSection overview={overview} onNavigate={setActiveView} />
+              <StudentManager onDataChanged={fetchOverview} />
+              <DevOpsDashboard
+                overview={overview}
+                history={history}
+                loading={loading}
+                error={error}
+                onRefresh={fetchOverview}
+              />
+              <ProjectDetails />
+            </>
+          )}
+
+          {activeView === 'students' && <StudentManager onDataChanged={fetchOverview} />}
+
+          {activeView === 'dashboard' && (
             <DevOpsDashboard
               overview={overview}
               history={history}
@@ -70,26 +110,13 @@ export default function App() {
               error={error}
               onRefresh={fetchOverview}
             />
-            <ProjectDetails />
-          </>
-        )}
+          )}
 
-        {activeView === 'students' && <StudentManager onDataChanged={fetchOverview} />}
+          {activeView === 'details' && <ProjectDetails />}
+        </main>
 
-        {activeView === 'dashboard' && (
-          <DevOpsDashboard
-            overview={overview}
-            history={history}
-            loading={loading}
-            error={error}
-            onRefresh={fetchOverview}
-          />
-        )}
-
-        {activeView === 'details' && <ProjectDetails />}
-      </main>
-
-      <ContactFooter />
+        <ContactFooter />
+      </div>
     </div>
   );
 }

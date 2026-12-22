@@ -22,7 +22,7 @@ RUN chown appuser:appgroup app.jar
 USER appuser
 EXPOSE 8085
 
-HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
-  CMD curl -fsS http://localhost:8085/actuator/health || exit 1
+HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
+  CMD sh -c 'curl -fsS http://localhost:${PORT:-${SERVER_PORT:-8085}}/actuator/health || exit 1'
 
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]

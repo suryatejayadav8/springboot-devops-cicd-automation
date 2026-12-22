@@ -46,6 +46,7 @@ public class DevOpsStatusService {
     private final HttpClient httpClient;
 
     private final boolean externalChecksEnabled;
+    private final boolean localOnlyMode;
     private final String appName;
     private final String appVersion;
     private final String jenkinsUrl;
@@ -64,6 +65,7 @@ public class DevOpsStatusService {
             MeterRegistry meterRegistry,
             ObjectMapper objectMapper,
             @Value("${devops.external-checks.enabled:true}") boolean externalChecksEnabled,
+            @Value("${devops.local-only-mode:false}") boolean localOnlyMode,
             @Value("${info.app.name:Student Management System}") String appName,
             @Value("${info.app.version:1.0.0}") String appVersion,
             @Value("${devops.jenkins.url:http://localhost:8084}") String jenkinsUrl,
@@ -71,7 +73,7 @@ public class DevOpsStatusService {
             @Value("${devops.jenkins.user:}") String jenkinsUser,
             @Value("${devops.jenkins.token:}") String jenkinsToken,
             @Value("${devops.sonar.url:http://localhost:9000}") String sonarUrl,
-            @Value("${devops.sonar.project-key:student-management-devops}") String sonarProjectKey,
+            @Value("${devops.sonar.project-key:Student-Management-DevOps}") String sonarProjectKey,
             @Value("${devops.sonar.token:}") String sonarToken,
             @Value("${devops.prometheus.url:http://localhost:9090}") String prometheusUrl,
             @Value("${devops.grafana.url:http://localhost:3000}") String grafanaUrl) {
@@ -81,6 +83,7 @@ public class DevOpsStatusService {
         this.objectMapper = objectMapper;
         this.httpClient = HttpClient.newBuilder().connectTimeout(HTTP_TIMEOUT).build();
         this.externalChecksEnabled = externalChecksEnabled;
+        this.localOnlyMode = localOnlyMode;
         this.appName = appName;
         this.appVersion = appVersion;
         this.jenkinsUrl = trimTrailingSlash(jenkinsUrl);
@@ -113,6 +116,37 @@ public class DevOpsStatusService {
                 runtimeMetrics,
                 services
         );
+    }
+
+    public ApplicationStatus getApplicationStatus() {
+        DatabaseStatus databaseStatus = checkDatabase();
+        long totalStudents = "UP".equals(databaseStatus.status()) ? safeStudentCount() : 0L;
+        return new ApplicationStatus("UP", appName, appVersion, totalStudents);
+    }
+
+    public DatabaseStatus getDatabaseStatus() {
+        return checkDatabase();
+    }
+
+    public RuntimeMetrics getRuntimeMetrics() {
+        return collectRuntimeMetrics();
+    }
+
+    public Map<String, ServiceStatus> getAllServicesStatus() {
+        Map<String, ServiceStatus> services = new LinkedHashMap<>();
+        services.put("jenkins", checkJenkins());
+        services.put("sonarqube", checkSonarQube());
+        services.put("prometheus", checkPrometheus());
+        services.put("grafana", checkGrafana());
+        return services;
+    }
+
+    public ServiceStatus getJenkinsStatus() {
+        return checkJenkins();
+    }
+
+    public ServiceStatus getSonarQubeStatus() {
+        return checkSonarQube();
     }
 
     private DatabaseStatus checkDatabase() {
@@ -149,11 +183,17 @@ public class DevOpsStatusService {
         double memMaxBytes = sumGauges("jvm.memory.max");
 
         long totalRequests = 0L;
+        long totalErrors = 0L;
         double totalDurationMs = 0.0;
         Collection<Timer> timers = meterRegistry.find("http.server.requests").timers();
         for (Timer timer : timers) {
-            totalRequests += timer.count();
+            long count = timer.count();
+            totalRequests += count;
             totalDurationMs += timer.totalTime(TimeUnit.MILLISECONDS);
+            String status = timer.getId().getTag("status");
+            if (status != null && (status.startsWith("4") || status.startsWith("5"))) {
+                totalErrors += count;
+            }
         }
         double avgResponseMs = totalRequests > 0 ? round2(totalDurationMs / totalRequests) : 0.0;
 
@@ -163,6 +203,7 @@ public class DevOpsStatusService {
                 round2(memUsedBytes / BYTES_PER_MB),
                 round2(memMaxBytes / BYTES_PER_MB),
                 totalRequests,
+                totalErrors,
                 avgResponseMs
         );
     }
@@ -191,6 +232,11 @@ public class DevOpsStatusService {
         if (!externalChecksEnabled || jenkinsUrl.isBlank() || jenkinsJob.isBlank()) {
             return notConfigured("Jenkins", jenkinsUrl,
                     "Set DEVOPS_JENKINS_URL, DEVOPS_JENKINS_JOB, DEVOPS_JENKINS_USER, and DEVOPS_JENKINS_TOKEN");
+        }
+        if (localOnlyMode) {
+            return localOnly("Jenkins",
+                    "Jenkins CI/CD (" + jenkinsJob + ") runs in your local Docker environment and is not exposed publicly.",
+                    Map.of("jobName", jenkinsJob, "scope", "local_development"));
         }
         String encodedJob = URLEncoder.encode(jenkinsJob, StandardCharsets.UTF_8).replace("+", "%20");
         String jobUrl = jenkinsUrl + "/job/" + encodedJob;
@@ -293,6 +339,11 @@ public class DevOpsStatusService {
             return notConfigured("SonarQube", sonarUrl,
                     "Set DEVOPS_SONAR_URL, DEVOPS_SONAR_PROJECT_KEY, and DEVOPS_SONAR_TOKEN");
         }
+        if (localOnlyMode) {
+            return localOnly("SonarQube",
+                    "SonarQube (" + sonarProjectKey + ") runs in your local Docker environment and is not exposed publicly.",
+                    Map.of("projectKey", sonarProjectKey, "scope", "local_development"));
+        }
         String encodedKey = URLEncoder.encode(sonarProjectKey, StandardCharsets.UTF_8);
         String projectUrl = sonarUrl + "/dashboard?id=" + encodedKey;
 
@@ -393,6 +444,11 @@ public class DevOpsStatusService {
         if (!externalChecksEnabled || prometheusUrl.isBlank()) {
             return notConfigured("Prometheus", prometheusUrl, "External integration checks disabled or URL not set");
         }
+        if (localOnlyMode) {
+            return localOnly("Prometheus",
+                    "Prometheus runs on your local Docker network. Live Actuator /actuator/prometheus metrics remain active on this backend.",
+                    Map.of("metricsEndpoint", "/actuator/prometheus", "scope", "local_development"));
+        }
         try {
             HttpRequest readyReq = HttpRequest.newBuilder()
                     .uri(URI.create(prometheusUrl + "/-/ready"))
@@ -443,6 +499,11 @@ public class DevOpsStatusService {
         if (!externalChecksEnabled || grafanaUrl.isBlank()) {
             return notConfigured("Grafana", grafanaUrl, "External integration checks disabled or URL not set");
         }
+        if (localOnlyMode) {
+            return localOnly("Grafana",
+                    "Grafana dashboards run in your local Docker environment and are not exposed publicly.",
+                    Map.of("scope", "local_development"));
+        }
         try {
             HttpRequest req = HttpRequest.newBuilder()
                     .uri(URI.create(grafanaUrl + "/api/health"))
@@ -468,6 +529,10 @@ public class DevOpsStatusService {
 
     private ServiceStatus notConfigured(String name, String url, String message) {
         return new ServiceStatus(name, "NOT_CONFIGURED", false, url, message, Map.of());
+    }
+
+    private ServiceStatus localOnly(String name, String message, Map<String, Object> details) {
+        return new ServiceStatus(name, "LOCAL_ONLY", true, "", message, details);
     }
 
     private static String toIsoTime(long epochMillis) {

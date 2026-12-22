@@ -39,14 +39,14 @@ docker compose --profile standalone-db up -d mysql
 # Run full unit & integration test suite (H2 in-memory DB)
 .\mvnw.cmd clean verify
 
-# Start Spring Boot API on port 8085 (connects to MySQL on localhost:3307)
+# Start Spring Boot API on port 8086 (connects to MySQL on localhost:3307)
 .\mvnw.cmd spring-boot:run
 ```
 
 Verify health:
 
 ```powershell
-Invoke-RestMethod http://localhost:8085/actuator/health
+Invoke-RestMethod http://localhost:8086/actuator/health
 ```
 
 ## 4. Run Frontend Locally (Vite Dev Server)
@@ -57,11 +57,11 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:5173`. Vite proxies `/api` and `/actuator` requests to `http://localhost:8085`.
+Open `http://localhost:5173`. Vite proxies `/api` and `/actuator` requests to `http://localhost:8086` (both `npm run dev` and `npm run preview`).
 
 ## 5. Run Full Stack with Docker Compose
 
-> **Note:** If you already have Spring Boot running directly on port `8085` on Windows, stop that local process first or set `BACKEND_PORT=8086` in `.env` before starting Docker Compose.
+> **Note:** If you already have Spring Boot running directly on port `8086` on Windows, stop that local process first before starting Docker Compose.
 
 Start backend, frontend, Prometheus, and Grafana:
 

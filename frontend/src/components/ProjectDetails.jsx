@@ -31,7 +31,7 @@ export default function ProjectDetails() {
 
         <div className="card" style={{ marginBottom: '1.25rem' }}>
           <h3 style={{ marginTop: 0, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <Boxes size={18} color="#38bdf8" />
+            <Boxes size={18} color="#06B6D4" />
             System Architecture Diagram
           </h3>
           <pre className="code-block">{`[ Bommena Suryateja ] ──git push──► [ GitHub: springboot-devops-cicd-automation ]
@@ -39,13 +39,13 @@ export default function ProjectDetails() {
                                                ▼
                                   [ Jenkins: StudentManagement-CI-CD ]
                                     ├── 1. Maven Build + JUnit/Mockito Tests
-                                    ├── 2. SonarQube Scan (key: student-management-devops)
+                                    ├── 2. SonarQube Scan (key: Student-Management-DevOps)
                                     └── 3. Docker Build & Deploy (CI: 8087 / 3002)
                                                │
                  ┌─────────────────────────────┼─────────────────────────────┐
                  ▼                             ▼                             ▼
-      [ React + Nginx UI ] ──────► [ Spring Boot API ] ──────► [ MySQL 8.4 (3307) ]
-         (Port 3001)                   (Port 8086)          (student-management-mysql)
+      [ React + Vite UI ] ──────► [ Spring Boot API ] ──────► [ MySQL 8.4 (3307) ]
+      (Vercel / Port 3001)           (Port 8086)          (student-management-mysql)
                                                │
                                                ▼ (/actuator/prometheus)
                                       [ Prometheus (9090) ] ──► [ Grafana (3000) ]`}</pre>
@@ -53,21 +53,13 @@ export default function ProjectDetails() {
 
         <div className="card" style={{ marginBottom: '1.25rem' }}>
           <h3 style={{ marginTop: 0, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <GitBranch size={18} color="#34d399" />
+            <GitBranch size={18} color="#22C55E" />
             8-Stage Jenkins CI/CD Pipeline (<span className="mono">StudentManagement-CI-CD</span>)
           </h3>
           <div className="pipeline-steps">
             {STAGES.map((stage) => (
-              <div
-                key={stage.step}
-                style={{
-                  padding: '0.9rem',
-                  borderRadius: '12px',
-                  background: 'rgba(2, 6, 23, 0.72)',
-                  border: '1px solid var(--border-subtle)',
-                }}
-              >
-                <div className="mono" style={{ fontSize: '0.75rem', color: 'var(--accent-cyan)', fontWeight: 700 }}>
+              <div key={stage.step} className="card-subtle">
+                <div className="mono" style={{ fontSize: '0.75rem', color: 'var(--accent-secondary)', fontWeight: 700 }}>
                   STAGE {stage.step}
                 </div>
                 <div style={{ fontWeight: 600, margin: '0.25rem 0 0.35rem', fontSize: '0.95rem' }}>
@@ -82,7 +74,7 @@ export default function ProjectDetails() {
         <div className="grid-2">
           <div className="card">
             <h3 style={{ marginTop: 0, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <Terminal size={18} color="#818cf8" />
+              <Terminal size={18} color="#6366F1" />
               Local Installation &amp; Run Commands
             </h3>
             <pre className="code-block">{`# 1. Verify Backend Tests
@@ -99,13 +91,13 @@ docker compose up -d --build`}</pre>
 
           <div className="card">
             <h3 style={{ marginTop: 0, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <Server size={18} color="#f59e0b" />
+              <Server size={18} color="#F59E0B" />
               Deployment &amp; Resource Isolation
             </h3>
             <ul style={{ margin: 0, paddingLeft: '1.15rem', color: 'var(--text-secondary)', display: 'grid', gap: '0.5rem', fontSize: '0.9rem' }}>
               <li><CheckSquare size={14} style={{ verticalAlign: 'middle' }} /> Dedicated Docker network: <span className="mono">student-management-network</span></li>
               <li><CheckSquare size={14} style={{ verticalAlign: 'middle' }} /> Persistent MySQL volume: <span className="mono">student-management-mysql-data</span></li>
-              <li><CheckSquare size={14} style={{ verticalAlign: 'middle' }} /> Separate SonarQube key: <span className="mono">student-management-devops</span></li>
+              <li><CheckSquare size={14} style={{ verticalAlign: 'middle' }} /> Separate SonarQube key: <span className="mono">Student-Management-DevOps</span></li>
               <li><CheckSquare size={14} style={{ verticalAlign: 'middle' }} /> Separate Jenkins job: <span className="mono">StudentManagement-CI-CD</span></li>
               <li><CheckSquare size={14} style={{ verticalAlign: 'middle' }} /> GitHub: <span className="mono">suryatejayadav8/springboot-devops-cicd-automation</span></li>
             </ul>

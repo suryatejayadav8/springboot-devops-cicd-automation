@@ -1,6 +1,6 @@
 # REST API Documentation
 
-Base URL: `http://localhost:8085`
+Base URL: `http://localhost:8086` (Docker Compose) or `http://localhost:8087` (Jenkins CI)
 
 ## 1. Student Endpoints
 
@@ -60,13 +60,17 @@ Base URL: `http://localhost:8085`
 
 ## 2. DevOps & Observability Endpoints
 
-### Live DevOps Overview
-`GET /api/devops/overview`
-
-Returns verified application status, live JDBC database health, real Micrometer runtime metrics (`uptimeSeconds`, `cpuUsagePercent`, `jvmMemoryUsedMb`, `jvmMemoryMaxMb`, `httpRequestCount`, `httpAvgResponseMs`), and live reachability/API status for Jenkins, SonarQube, Prometheus, and Grafana.
+### Live DevOps Overview & Monitoring Endpoints
+- `GET /api/devops/overview` — Combined application, MySQL, Micrometer metrics, and DevOps tool status
+- `GET /api/monitoring/health` — Application and database health status
+- `GET /api/monitoring/metrics` — Live JVM memory, CPU, uptime, HTTP request/error counts, and latency
+- `GET /api/monitoring/database` — Verified MySQL JDBC connection and version details
+- `GET /api/monitoring/services` — Status of Jenkins, SonarQube, Prometheus, and Grafana
+- `GET /api/monitoring/jenkins` — Live Jenkins job status (`StudentManagement-CI-CD`)
+- `GET /api/monitoring/sonarqube` — Live SonarQube project quality gate and metrics (`Student-Management-DevOps`)
 
 ### Actuator Health & Prometheus Scrape
-- `GET /actuator/health` — Returns `{"status":"UP"}`
+- `GET /actuator/health` — Returns `{"status":"UP","components":{"db":{"status":"UP",...},...}}`
 - `GET /actuator/info` — Application metadata
 - `GET /actuator/metrics` — Micrometer metric names
 - `GET /actuator/prometheus` — Prometheus exposition format metrics

@@ -2,14 +2,14 @@
 
 ## Isolation Principle
 
-This pipeline runs under its own Jenkins job (`StudentManagement-CI-CD`) and its own SonarQube project (`student-management-devops`). Do **not** modify `PeopleDesk-CI-CD` or reuse its credentials.
+This pipeline runs under its own Jenkins job (`StudentManagement-CI-CD`) and its own SonarQube project (`Student-Management-DevOps`). Do **not** modify `PeopleDesk-CI-CD` or reuse its credentials.
 
 ## 1. SonarQube Setup (`http://localhost:9000`)
 
 1. Sign in to SonarQube (`http://localhost:9000`).
 2. Click **Create Project** -> **Manually**:
    - **Project display name:** `student-management-devops`
-   - **Project key:** `student-management-devops`
+   - **Project key:** `Student-Management-DevOps`
    - **Main branch name:** `main`
 3. Generate a **Project Analysis Token** (or User Token) dedicated to this project and configure `StudentManagementSonarQube` in Jenkins.
 4. Configure a SonarQube webhook (Administration -> Configuration -> Webhooks -> Create):

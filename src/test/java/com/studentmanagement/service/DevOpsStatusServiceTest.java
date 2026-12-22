@@ -107,7 +107,7 @@ class DevOpsStatusServiceTest {
 
         DevOpsStatusService service = new DevOpsStatusService(
                 dataSource, studentRepository, new SimpleMeterRegistry(), new ObjectMapper(),
-                true, "Student Management System", "1.0.0",
+                true, false, "Student Management System", "1.0.0",
                 baseUrl, "StudentManagement-CI-CD", "admin", "secret-token",
                 baseUrl, "student-management-devops", "sonar-secret",
                 "", ""
@@ -144,7 +144,7 @@ class DevOpsStatusServiceTest {
 
         DevOpsStatusService service = new DevOpsStatusService(
                 dataSource, studentRepository, new SimpleMeterRegistry(), new ObjectMapper(),
-                true, "Student Management System", "1.0.0",
+                true, false, "Student Management System", "1.0.0",
                 baseUrl, "StudentManagement-CI-CD", "", "",
                 baseUrl, "student-management-devops", "sonar-secret",
                 "http://127.0.0.1:1", ""
@@ -155,6 +155,23 @@ class DevOpsStatusServiceTest {
         assertEquals("NO_ANALYSIS", overview.services().get("sonarqube").status());
         assertEquals("NOT_CONNECTED", overview.services().get("prometheus").status());
         assertNotNull(overview.database());
+    }
+
+    @Test
+    void localOnlyMode_reportsLocalOnlyForPrivateDevOpsServices() {
+        DevOpsStatusService service = new DevOpsStatusService(
+                dataSource, studentRepository, new SimpleMeterRegistry(), new ObjectMapper(),
+                true, true, "Student Management System", "1.0.0",
+                "http://localhost:8084", "StudentManagement-CI-CD", "", "",
+                "http://localhost:9000", "Student-Management-DevOps", "",
+                "http://localhost:9090", "http://localhost:3000"
+        );
+
+        DevOpsOverviewResponse overview = service.getOverview();
+        assertEquals("LOCAL_ONLY", overview.services().get("jenkins").status());
+        assertEquals("LOCAL_ONLY", overview.services().get("sonarqube").status());
+        assertEquals("LOCAL_ONLY", overview.services().get("prometheus").status());
+        assertEquals("LOCAL_ONLY", overview.services().get("grafana").status());
     }
 
     private static void respond(com.sun.net.httpserver.HttpExchange exchange, int status, String body)

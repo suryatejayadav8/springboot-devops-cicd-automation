@@ -32,6 +32,7 @@ public record DevOpsOverviewResponse(
             double jvmMemoryUsedMb,
             double jvmMemoryMaxMb,
             long httpRequestCount,
+            long httpErrorCount,
             double httpAvgResponseMs
     ) {
     }

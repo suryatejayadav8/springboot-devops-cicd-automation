@@ -136,6 +136,37 @@
       ],
       "title": "CPU Utilization Over Time",
       "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "fieldConfig": {
+        "defaults": { "unit": "reqps" }
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 21 },
+      "id": 9,
+      "targets": [
+        {
+          "expr": "sum(rate(http_server_requests_seconds_count{application=\"student-management\",status=~\"[45]..\"}[1m])) or vector(0)",
+          "legendFormat": "4xx / 5xx Error Rate",
+          "refId": "A"
+        }
+      ],
+      "title": "HTTP Error Rate (4xx / 5xx)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "fieldConfig": {
+        "defaults": { "unit": "none" }
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 21 },
+      "id": 10,
+      "targets": [
+        { "expr": "hikaricp_connections_active{application=\"student-management\"}", "legendFormat": "Active Connections", "refId": "A" },
+        { "expr": "hikaricp_connections_idle{application=\"student-management\"}", "legendFormat": "Idle Connections", "refId": "B" }
+      ],
+      "title": "MySQL HikariCP Connection Pool",
+      "type": "timeseries"
     }
   ],
   "refresh": "10s",

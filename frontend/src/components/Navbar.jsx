@@ -1,72 +1,72 @@
-import React, { useState } from 'react';
-import { Menu, X, Terminal, Activity, Users, Layers, FileCode2 } from 'lucide-react';
+import React from 'react';
+import { Menu, RefreshCw } from 'lucide-react';
 
-const NAV_ITEMS = [
-  { id: 'overview', label: 'Portfolio', icon: Terminal },
-  { id: 'students', label: 'Student CRUD', icon: Users },
-  { id: 'dashboard', label: 'Live DevOps', icon: Activity },
-  { id: 'details', label: 'Architecture & CI/CD', icon: Layers },
-];
+const VIEW_META = {
+  overview: {
+    title: 'System Overview',
+    subtitle: 'Full-stack Spring Boot, MySQL 8.4 & DevOps CI/CD Command Center',
+  },
+  students: {
+    title: 'Student Directory & CRUD',
+    subtitle: 'Create, search, inspect, update, and remove persisted student records',
+  },
+  dashboard: {
+    title: 'Live DevOps Telemetry',
+    subtitle: 'Spring Boot Actuator, Micrometer, Jenkins, SonarQube, Prometheus & Grafana',
+  },
+  details: {
+    title: 'Architecture & CI/CD Pipeline',
+    subtitle: '8-stage Jenkins workflow, container topology & resource isolation',
+  },
+};
 
-export default function Navbar({ activeView, onSelectView, apiUp }) {
-  const [menuOpen, setMenuOpen] = useState(false);
-
-  const handleNav = (id) => {
-    onSelectView(id);
-    setMenuOpen(false);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+export default function Navbar({
+  activeView = 'overview',
+  apiStatus = 'CHECKING',
+  loading = false,
+  onRefresh,
+  onOpenMobileMenu,
+}) {
+  const meta = VIEW_META[activeView] || VIEW_META.overview;
+  const statusPillClass =
+    apiStatus === 'UP' ? 'status-up' : apiStatus === 'OFFLINE' ? 'status-down' : 'status-warn';
 
   return (
-    <header className="navbar">
-      <div className="container navbar-inner">
-        <button
-          type="button"
-          className="brand"
-          style={{ background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', padding: 0 }}
-          onClick={() => handleNav('overview')}
-        >
-          <span className="brand-icon">
-            <FileCode2 size={18} />
-          </span>
-          <span style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.15, textAlign: 'left' }}>
-            <span>Student Management System</span>
-            <span style={{ fontSize: '0.72rem', fontWeight: 500, color: 'var(--text-secondary)' }}>
-              Bommena Suryateja · DevOps Portfolio
-            </span>
-          </span>
-        </button>
-
-        <button
-          type="button"
-          className="mobile-menu-btn"
-          aria-label="Toggle navigation"
-          onClick={() => setMenuOpen((prev) => !prev)}
-        >
-          {menuOpen ? <X size={20} /> : <Menu size={20} />}
-        </button>
-
-        <nav className={`nav-links ${menuOpen ? 'open' : ''}`}>
-          {NAV_ITEMS.map(({ id, label, icon: Icon }) => (
-            <button
-              key={id}
-              type="button"
-              className={`nav-link ${activeView === id ? 'active' : ''}`}
-              onClick={() => handleNav(id)}
-            >
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
-                <Icon size={15} />
-                {label}
-              </span>
-            </button>
-          ))}
-          <span
-            className={`status-pill ${apiUp ? 'status-up' : 'status-down'}`}
-            style={{ marginLeft: '0.35rem' }}
+    <header className="topbar">
+      <div className="topbar-inner">
+        <div className="topbar-left">
+          <button
+            type="button"
+            className="mobile-menu-btn"
+            aria-label="Toggle sidebar navigation"
+            onClick={onOpenMobileMenu}
           >
-            {apiUp ? 'API: UP' : 'API: CHECKING'}
+            <Menu size={18} />
+          </button>
+          <div>
+            <h1 className="topbar-title">{meta.title}</h1>
+            <p className="topbar-subtitle">{meta.subtitle}</p>
+          </div>
+        </div>
+
+        <div className="topbar-right">
+          <span className="tag mono topbar-dev-badge" style={{ color: 'var(--text-secondary)' }}>
+            Bommena Suryateja
           </span>
-        </nav>
+          <span className={`status-pill ${statusPillClass}`}>{`API: ${apiStatus}`}</span>
+          {onRefresh && (
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={onRefresh}
+              disabled={loading}
+              aria-label="Refresh telemetry"
+            >
+              <RefreshCw size={14} />
+              <span>{loading ? 'Syncing...' : 'Sync'}</span>
+            </button>
+          )}
+        </div>
       </div>
     </header>
   );

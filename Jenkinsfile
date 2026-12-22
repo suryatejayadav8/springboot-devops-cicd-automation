@@ -108,12 +108,17 @@ pipeline {
                         docker run -d \
                           --name ${BACKEND_CONTAINER} \
                           --network ${DOCKER_NETWORK} \
+                          --add-host=host.docker.internal:host-gateway \
                           --restart unless-stopped \
                           -p 8087:8085 \
                           -e SERVER_PORT=8085 \
                           -e "DB_URL=jdbc:mysql://student-management-mysql:3306/student_management_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true" \
                           -e "DB_USERNAME=${DB_USER}" \
                           -e "DB_PASSWORD=${DB_PASS}" \
+                          -e "DEVOPS_JENKINS_URL=http://host.docker.internal:8084" \
+                          -e "DEVOPS_JENKINS_JOB=StudentManagement-CI-CD" \
+                          -e "DEVOPS_SONAR_URL=http://host.docker.internal:9000" \
+                          -e "DEVOPS_SONAR_PROJECT_KEY=${SONAR_PROJECT_KEY}" \
                           -e "DEVOPS_PROMETHEUS_URL=http://student-management-prometheus:9090" \
                           -e "DEVOPS_GRAFANA_URL=http://student-management-grafana:3000" \
                           ${BACKEND_IMAGE}

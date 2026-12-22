@@ -18,7 +18,7 @@ services:
       DEVOPS_JENKINS_USER: ${DEVOPS_JENKINS_USER:-}
       DEVOPS_JENKINS_TOKEN: ${DEVOPS_JENKINS_TOKEN:-}
       DEVOPS_SONAR_URL: ${DEVOPS_SONAR_URL:-http://host.docker.internal:9000}
-      DEVOPS_SONAR_PROJECT_KEY: ${DEVOPS_SONAR_PROJECT_KEY:-student-management-devops}
+      DEVOPS_SONAR_PROJECT_KEY: ${DEVOPS_SONAR_PROJECT_KEY:-Student-Management-DevOps}
       DEVOPS_SONAR_TOKEN: ${DEVOPS_SONAR_TOKEN:-}
     extra_hosts:
       - "host.docker.internal:host-gateway"

@@ -1,6 +1,17 @@
 import React, { useEffect, useState } from 'react';
-import { Edit3, Plus, RefreshCw, Search, Trash2, Users, X } from 'lucide-react';
-import { studentApi } from '../api/client';
+import {
+  AlertCircle,
+  CheckCircle2,
+  Edit3,
+  Eye,
+  Plus,
+  RefreshCw,
+  Search,
+  Trash2,
+  Users,
+  X,
+} from 'lucide-react';
+import { isRemoteWithoutApiBase, studentApi } from '../api/client';
 
 const EMPTY_FORM = {
   name: '',
@@ -43,6 +54,10 @@ export default function StudentManager({ onDataChanged }) {
 
   const [form, setForm] = useState(EMPTY_FORM);
   const [editingId, setEditingId] = useState(null);
+  const [selectedStudent, setSelectedStudent] = useState(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+
+  const missingProdBackend = isRemoteWithoutApiBase();
 
   const loadStudents = async (query = '') => {
     setLoading(true);
@@ -148,6 +163,7 @@ export default function StudentManager({ onDataChanged }) {
       age: String(student.age ?? ''),
       phone: student.phone || '',
     });
+    setSelectedStudent(null);
     setError('');
     setSuccess('');
   };
@@ -156,6 +172,19 @@ export default function StudentManager({ onDataChanged }) {
     setEditingId(null);
     setForm(EMPTY_FORM);
     setError('');
+  };
+
+  const openDetails = async (student) => {
+    setSelectedStudent(student);
+    setDetailLoading(true);
+    try {
+      const fresh = await studentApi.getById(student.id);
+      if (fresh) setSelectedStudent(fresh);
+    } catch {
+      // Keep row snapshot if backend detail fetch fails
+    } finally {
+      setDetailLoading(false);
+    }
   };
 
   const handleDelete = async (student) => {
@@ -169,6 +198,9 @@ export default function StudentManager({ onDataChanged }) {
       setSuccess(`Deleted student #${student.id} (${student.name}).`);
       if (editingId === student.id) {
         cancelEdit();
+      }
+      if (selectedStudent?.id === student.id) {
+        setSelectedStudent(null);
       }
       await loadStudents(searchMode === 'name' ? searchQuery : '');
       if (onDataChanged) onDataChanged();
@@ -207,10 +239,29 @@ export default function StudentManager({ onDataChanged }) {
           </div>
         </div>
 
-        {error && <div className="alert alert-error">{error}</div>}
-        {success && <div className="alert alert-success">{success}</div>}
+        {missingProdBackend && (
+          <div className="alert alert-warn">
+            <AlertCircle size={18} style={{ flexShrink: 0, marginTop: '2px' }} />
+            <span>
+              Backend API is not connected on this deployed domain because <span className="mono">VITE_API_BASE_URL</span> is unset. Connect a public HTTPS Spring Boot backend URL to perform live MySQL CRUD online.
+            </span>
+          </div>
+        )}
 
-        <div className="grid-2" style={{ alignItems: 'start', gridTemplateColumns: '1fr 1.55fr' }}>
+        {error && (
+          <div className="alert alert-error">
+            <AlertCircle size={18} style={{ flexShrink: 0, marginTop: '2px' }} />
+            <span>{error}</span>
+          </div>
+        )}
+        {success && (
+          <div className="alert alert-success">
+            <CheckCircle2 size={18} style={{ flexShrink: 0, marginTop: '2px' }} />
+            <span>{success}</span>
+          </div>
+        )}
+
+        <div className="student-split-grid">
           <div className="card">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
               <h3 style={{ margin: 0 }}>{editingId !== null ? `Edit Student #${editingId}` : 'Add New Student'}</h3>
@@ -360,7 +411,7 @@ export default function StudentManager({ onDataChanged }) {
                   {loading ? (
                     <tr>
                       <td colSpan={8} style={{ textAlign: 'center', color: 'var(--text-secondary)' }}>
-                        Loading student records from MySQL...
+                        Loading student records from Spring Boot API...
                       </td>
                     </tr>
                   ) : students.length === 0 ? (
@@ -374,7 +425,23 @@ export default function StudentManager({ onDataChanged }) {
                       <tr key={student.id}>
                         <td>{index + 1}</td>
                         <td className="mono">{student.id}</td>
-                        <td style={{ fontWeight: 600 }}>{student.name}</td>
+                        <td style={{ fontWeight: 600 }}>
+                          <button
+                            type="button"
+                            onClick={() => openDetails(student)}
+                            style={{
+                              background: 'none',
+                              border: 'none',
+                              padding: 0,
+                              color: 'var(--text-primary)',
+                              fontWeight: 600,
+                              cursor: 'pointer',
+                              textAlign: 'left',
+                            }}
+                          >
+                            {student.name}
+                          </button>
+                        </td>
                         <td style={{ color: 'var(--text-secondary)' }}>{student.email}</td>
                         <td>
                           <span className="tag">{student.course}</span>
@@ -382,11 +449,21 @@ export default function StudentManager({ onDataChanged }) {
                         <td>{student.age}</td>
                         <td className="mono">{student.phone}</td>
                         <td>
-                          <div style={{ display: 'flex', gap: '0.4rem' }}>
+                          <div style={{ display: 'flex', gap: '0.35rem' }}>
+                            <button
+                              type="button"
+                              className="btn btn-secondary btn-sm"
+                              aria-label={`View ${student.name}`}
+                              title="View Student Details"
+                              onClick={() => openDetails(student)}
+                            >
+                              <Eye size={13} />
+                            </button>
                             <button
                               type="button"
                               className="btn btn-secondary btn-sm"
                               aria-label={`Edit ${student.name}`}
+                              title="Edit Student"
                               onClick={() => startEdit(student)}
                             >
                               <Edit3 size={13} />
@@ -395,6 +472,7 @@ export default function StudentManager({ onDataChanged }) {
                               type="button"
                               className="btn btn-danger btn-sm"
                               aria-label={`Delete ${student.name}`}
+                              title="Delete Student"
                               onClick={() => handleDelete(student)}
                             >
                               <Trash2 size={13} />
@@ -410,6 +488,73 @@ export default function StudentManager({ onDataChanged }) {
           </div>
         </div>
       </div>
+
+      {selectedStudent && (
+        <div className="modal-backdrop" onClick={() => setSelectedStudent(null)}>
+          <div className="modal-card" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="student-detail-title">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+              <div>
+                <div className="section-eyebrow" style={{ marginBottom: '0.15rem' }}>Student Profile</div>
+                <h3 id="student-detail-title" style={{ margin: 0 }}>{selectedStudent.name}</h3>
+              </div>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                aria-label="Close student details"
+                onClick={() => setSelectedStudent(null)}
+              >
+                <X size={15} />
+              </button>
+            </div>
+
+            <div className="card-subtle mono" style={{ display: 'grid', gap: '0.55rem', fontSize: '0.84rem', marginBottom: '1rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span style={{ color: 'var(--text-secondary)' }}>Database ID</span>
+                <span>#{selectedStudent.id}</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span style={{ color: 'var(--text-secondary)' }}>Email</span>
+                <span>{selectedStudent.email}</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span style={{ color: 'var(--text-secondary)' }}>Course / Dept</span>
+                <span>{selectedStudent.course}</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span style={{ color: 'var(--text-secondary)' }}>Age</span>
+                <span>{selectedStudent.age}</span>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span style={{ color: 'var(--text-secondary)' }}>Phone</span>
+                <span>{selectedStudent.phone}</span>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                {detailLoading ? 'Syncing latest record...' : 'Verified from /api/students'}
+              </span>
+              <div style={{ display: 'flex', gap: '0.5rem' }}>
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  onClick={() => startEdit(selectedStudent)}
+                >
+                  <Edit3 size={13} />
+                  Edit Student
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => setSelectedStudent(null)}
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

@@ -11,7 +11,7 @@ Developed by **Bommena Suryateja** — an end-to-end **DevOps Portfolio Project*
 - **Database:** MySQL 8.4
 - **API:** REST API (`/api/students`, `/api/devops/overview`, `/actuator/*`)
 - **CI/CD:** Jenkins (`StudentManagement-CI-CD`)
-- **Code Quality:** SonarQube (`student-management-devops`)
+- **Code Quality:** SonarQube (`Student-Management-DevOps`)
 - **Containerization:** Docker & Docker Compose
 - **Source Control:** GitHub (`https://github.com/suryatejayadav8/springboot-devops-cicd-automation`)
 
@@ -30,7 +30,7 @@ Developed by **Bommena Suryateja** — an end-to-end **DevOps Portfolio Project*
                                                          ▼
                                             [ Jenkins: StudentManagement-CI-CD ]
                                               1. Checkout ──► 2. Maven Build ──► 3. Unit & Integration Tests
-                                              4. SonarQube Scan (student-management-devops) ──► 5. Quality Gate
+                                              4. SonarQube Scan (Student-Management-DevOps) ──► 5. Quality Gate
                                               6. Docker Build ──► 7. CI Deploy (8087 / 3002) ──► 8. Health Check
                                                          │
         ┌────────────────────────────────────────────────┼────────────────────────────────────────────────┐
@@ -87,10 +87,10 @@ student-management-devops/
 ## Backend Setup & Testing
 
 ```powershell
-# Compile and run all 22 unit & integration tests (H2 in-memory DB)
+# Compile and run all 25 unit & integration tests (H2 in-memory DB)
 .\mvnw.cmd clean verify
 
-# Run Spring Boot locally on port 8085
+# Run Spring Boot locally on port 8086
 .\mvnw.cmd spring-boot:run
 ```
 
@@ -119,7 +119,7 @@ docker compose down
 ## Jenkins CI/CD & SonarQube Integration
 
 - **Jenkins Job:** `StudentManagement-CI-CD` (isolated from `PeopleDesk-CI-CD`)
-- **SonarQube Project Key:** `student-management-devops`
+- **SonarQube Project Key:** `Student-Management-DevOps`
 - **Pipeline Stages:** Checkout -> Maven Build -> Unit & Integration Tests -> SonarQube Analysis -> Quality Gate -> Docker Image Build -> Deployment (`8087` / `3002`) -> Health Verification.
 - See [docs/pipeline-guide.md](docs/pipeline-guide.md) for complete setup instructions.
 
@@ -146,6 +146,7 @@ See [docs/api-documentation.md](docs/api-documentation.md) for request/response 
 ## Contact & Source Control
 
 - **Developer:** Bommena Suryateja
-- **GitHub Repository:** https://github.com/suryatejayadav8/springboot-devops-cicd-automation
-- **Email:** `[YOUR_VERIFIED_EMAIL]`
-- **LinkedIn:** `[YOUR_VERIFIED_LINKEDIN_URL]`
+- **Email:** [suryatejayadav8888@gmail.com](mailto:suryatejayadav8888@gmail.com)
+- **LinkedIn:** https://www.linkedin.com/in/surya-teja-yadav/
+- **GitHub:** https://github.com/suryatejayadav8
+- **Project Repository:** https://github.com/suryatejayadav8/springboot-devops-cicd-automation

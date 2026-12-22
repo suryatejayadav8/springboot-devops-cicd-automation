@@ -1,0 +1,9 @@
+node_modules
+dist
+.env
+.env.local
+.env.development
+Dockerfile
+Dockerfile.ci
+nginx.conf
+nginx.ci.conf

@@ -93,6 +93,23 @@ class StudentIntegrationTest {
                 .andExpect(jsonPath("$.database.status").value("UP"))
                 .andExpect(jsonPath("$.services.jenkins.status").value("NOT_CONFIGURED"));
 
+        mockMvc.perform(get("/api/monitoring/health"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("UP"))
+                .andExpect(jsonPath("$.database.status").value("UP"));
+
+        mockMvc.perform(get("/api/monitoring/metrics"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.jvmMemoryMaxMb").isNumber());
+
+        mockMvc.perform(get("/api/monitoring/database"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("UP"));
+
+        mockMvc.perform(get("/api/monitoring/services"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.jenkins.status").value("NOT_CONFIGURED"));
+
         mockMvc.perform(get("/actuator/health"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("UP"));
@@ -100,7 +117,12 @@ class StudentIntegrationTest {
 
     @Test
     void corsOriginsForDockerAndCiFrontends_allowCrudWithout403() throws Exception {
-        for (String origin : new String[]{"http://localhost:3001", "http://localhost:3002", "http://localhost:5173"}) {
+        for (String origin : new String[]{
+                "http://localhost:3001",
+                "http://localhost:3002",
+                "http://localhost:5173",
+                "https://student-management-system-nine-lac.vercel.app"
+        }) {
             mockMvc.perform(options("/api/students")
                             .header("Origin", origin)
                             .header("Access-Control-Request-Method", "POST")

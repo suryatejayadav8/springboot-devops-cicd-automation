@@ -7,9 +7,9 @@ export default function ContactFooter() {
       id="contact"
       style={{
         borderTop: '1px solid var(--border-subtle)',
-        background: 'rgba(6, 9, 19, 0.9)',
-        padding: '2.5rem 0',
-        marginTop: '2rem',
+        background: 'rgba(15, 23, 42, 0.94)',
+        padding: '2rem 0',
+        marginTop: '1.5rem',
       }}
     >
       <div className="container">
@@ -33,22 +33,39 @@ export default function ContactFooter() {
 
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem' }}>
             <a
+              href="mailto:suryatejayadav8888@gmail.com"
+              className="btn btn-secondary btn-sm"
+            >
+              <Mail size={14} />
+              suryatejayadav8888@gmail.com
+            </a>
+            <a
+              href="https://www.linkedin.com/in/surya-teja-yadav/"
+              target="_blank"
+              rel="noreferrer"
+              className="btn btn-secondary btn-sm"
+            >
+              <Linkedin size={14} />
+              LinkedIn · surya-teja-yadav
+            </a>
+            <a
+              href="https://github.com/suryatejayadav8"
+              target="_blank"
+              rel="noreferrer"
+              className="btn btn-secondary btn-sm"
+            >
+              <Github size={14} />
+              github.com/suryatejayadav8
+            </a>
+            <a
               href="https://github.com/suryatejayadav8/springboot-devops-cicd-automation"
               target="_blank"
               rel="noreferrer"
               className="btn btn-secondary btn-sm"
             >
               <Github size={14} />
-              suryatejayadav8/springboot-devops-cicd-automation
+              Project Repository
             </a>
-            <span className="btn btn-secondary btn-sm" title="Replace with verified email">
-              <Mail size={14} />
-              [YOUR_VERIFIED_EMAIL]
-            </span>
-            <span className="btn btn-secondary btn-sm" title="Replace with verified LinkedIn URL">
-              <Linkedin size={14} />
-              [YOUR_VERIFIED_LINKEDIN_URL]
-            </span>
           </div>
         </div>
       </div>
