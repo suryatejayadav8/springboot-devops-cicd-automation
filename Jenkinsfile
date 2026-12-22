@@ -14,7 +14,7 @@ pipeline {
 
     environment {
         PROJECT_NAME = 'student-management-devops'
-        SONAR_PROJECT_KEY = 'student-management-devops'
+        SONAR_PROJECT_KEY = 'Student-Management-DevOps'
 
         BACKEND_IMAGE = "student-management-ci-backend:${BUILD_NUMBER}"
         FRONTEND_IMAGE = "student-management-ci-frontend:${BUILD_NUMBER}"
