@@ -52,19 +52,17 @@ pipeline {
             }
         }
 
-        
-stage('4. SonarQube Analysis') {
-    steps {
-        withSonarQubeEnv('StudentManagementSonarQube') {
-            sh '''
-                ./mvnw org.sonarsource.scanner.maven:sonar-maven-plugin:5.2.0.4988:sonar -B \
-                  -Dsonar.projectKey=${SONAR_PROJECT_KEY} \
-                  -Dsonar.projectName="${PROJECT_NAME}"
-            '''
+        stage('4. SonarQube Analysis') {
+            steps {
+                withSonarQubeEnv('StudentManagementSonarQube') {
+                    sh '''
+                        ./mvnw org.sonarsource.scanner.maven:sonar-maven-plugin:5.2.0.4988:sonar -B \
+                          -Dsonar.projectKey=${SONAR_PROJECT_KEY} \
+                          -Dsonar.projectName="${PROJECT_NAME}"
+                    '''
+                }
+            }
         }
-    }
-}
-
 
         stage('5. Quality Gate') {
             steps {
@@ -102,15 +100,17 @@ stage('4. SonarQube Analysis') {
                     sh '''
                         set +x
 
-                        # Remove only this project's dedicated CI containers.
+                        # Remove only dedicated CI containers.
                         docker rm -f ${BACKEND_CONTAINER} >/dev/null 2>&1 || true
                         docker rm -f ${FRONTEND_CONTAINER} >/dev/null 2>&1 || true
 
+                        # Deploy CI backend.
                         docker run -d \
                           --name ${BACKEND_CONTAINER} \
                           --network ${DOCKER_NETWORK} \
                           --restart unless-stopped \
                           -p 8087:8085 \
+                          -e SERVER_PORT=8085 \
                           -e "DB_URL=jdbc:mysql://student-management-mysql:3306/student_management_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true" \
                           -e "DB_USERNAME=${DB_USER}" \
                           -e "DB_PASSWORD=${DB_PASS}" \
@@ -118,6 +118,7 @@ stage('4. SonarQube Analysis') {
                           -e "DEVOPS_GRAFANA_URL=http://student-management-grafana:3000" \
                           ${BACKEND_IMAGE}
 
+                        # Deploy CI frontend.
                         docker run -d \
                           --name ${FRONTEND_CONTAINER} \
                           --network ${DOCKER_NETWORK} \
