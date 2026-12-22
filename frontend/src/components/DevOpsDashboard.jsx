@@ -20,6 +20,11 @@ import {
   YAxis,
 } from 'recharts';
 import { isLocalRuntime, isRemoteWithoutApiBase } from '../api/client';
+import {
+  resolveDevOpsServiceDisplay,
+  sanitizeServiceDetails,
+  sanitizeServiceText,
+} from '../utils/devopsUrls';
 
 function statusClass(status) {
   if (
@@ -78,34 +83,6 @@ function formatTimestamp(isoString) {
   return parsed.toLocaleString();
 }
 
-function isLocalOrPrivateUrl(rawUrl) {
-  if (!rawUrl) return false;
-  return (
-    rawUrl.includes('localhost') ||
-    rawUrl.includes('127.0.0.1') ||
-    rawUrl.includes('host.docker.internal') ||
-    rawUrl.includes('student-management-prometheus') ||
-    rawUrl.includes('student-management-grafana')
-  );
-}
-
-function resolvePublicOrLocalUrl(rawUrl, localFallbackUrl) {
-  const runningLocally = isLocalRuntime();
-  if (!runningLocally) {
-    if (!rawUrl || isLocalOrPrivateUrl(rawUrl)) {
-      return '';
-    }
-    return rawUrl;
-  }
-  const source = rawUrl || localFallbackUrl;
-  if (!source) return '';
-  return source
-    .replace('http://host.docker.internal:8084', 'http://localhost:8084')
-    .replace('http://host.docker.internal:9000', 'http://localhost:9000')
-    .replace('http://student-management-prometheus:9090', 'http://localhost:9090')
-    .replace('http://student-management-grafana:3000', 'http://localhost:3000');
-}
-
 function DetailRow({ label, value }) {
   return (
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
@@ -130,37 +107,40 @@ export default function DevOpsDashboard({
   const services = overview?.services || {};
   const missingProdBackend = isRemoteWithoutApiBase() || errorCode === 'CONFIGURATION_REQUIRED';
   const runningLocally = isLocalRuntime();
+  const localHostname = typeof window !== 'undefined' ? window.location.hostname : 'localhost';
 
   const defaultUnavailableStatus = missingProdBackend ? 'NOT_CONNECTED' : 'OFFLINE';
 
   const jenkinsSvc = services.jenkins;
-  const jenkinsDetails = jenkinsSvc?.details || {};
-  const jenkinsStatus = jenkinsSvc?.status || (runningLocally ? 'NOT_CONNECTED' : 'LOCAL_ONLY');
-  const jenkinsLocalOnly =
-    jenkinsStatus === 'LOCAL_ONLY' ||
-    jenkinsStatus === 'NOT_PUBLICLY_AVAILABLE' ||
-    (!runningLocally && (!jenkinsSvc?.url || isLocalOrPrivateUrl(jenkinsDetails.jobUrl || jenkinsSvc?.url)));
-  const jenkinsBrowserUrl = jenkinsLocalOnly
-    ? ''
-    : resolvePublicOrLocalUrl(
-        jenkinsDetails.jobUrl || jenkinsSvc?.url,
-        'http://localhost:8084/job/StudentManagement-CI-CD'
-      );
+  const jenkinsDetails = sanitizeServiceDetails(jenkinsSvc?.details, runningLocally);
+  const rawJenkinsDetails = jenkinsSvc?.details || {};
+  const jenkinsDisplay = resolveDevOpsServiceDisplay({
+    serviceKey: 'jenkins',
+    service: jenkinsSvc,
+    candidateUrl: rawJenkinsDetails.jobUrl || jenkinsSvc?.url,
+    localRuntime: runningLocally,
+    localHostname,
+  });
+  const jenkinsStatus = jenkinsDisplay.status;
+  const jenkinsLocalOnly = jenkinsDisplay.isLocalOnly;
+  const jenkinsBrowserUrl = jenkinsDisplay.browserUrl;
+  const jenkinsMessage = sanitizeServiceText(jenkinsSvc?.message, runningLocally);
   const recentBuilds = Array.isArray(jenkinsDetails.recentBuilds) ? jenkinsDetails.recentBuilds : [];
 
   const sonarSvc = services.sonarqube;
-  const sonarDetails = sonarSvc?.details || {};
-  const sonarStatus = sonarSvc?.status || (runningLocally ? 'NOT_CONNECTED' : 'LOCAL_ONLY');
-  const sonarLocalOnly =
-    sonarStatus === 'LOCAL_ONLY' ||
-    sonarStatus === 'NOT_PUBLICLY_AVAILABLE' ||
-    (!runningLocally && (!sonarSvc?.url || isLocalOrPrivateUrl(sonarDetails.projectUrl || sonarSvc?.url)));
-  const sonarBrowserUrl = sonarLocalOnly
-    ? ''
-    : resolvePublicOrLocalUrl(
-        sonarDetails.projectUrl || sonarSvc?.url,
-        'http://localhost:9000/dashboard?id=Student-Management-DevOps'
-      );
+  const sonarDetails = sanitizeServiceDetails(sonarSvc?.details, runningLocally);
+  const rawSonarDetails = sonarSvc?.details || {};
+  const sonarDisplay = resolveDevOpsServiceDisplay({
+    serviceKey: 'sonarqube',
+    service: sonarSvc,
+    candidateUrl: rawSonarDetails.projectUrl || sonarSvc?.url,
+    localRuntime: runningLocally,
+    localHostname,
+  });
+  const sonarStatus = sonarDisplay.status;
+  const sonarLocalOnly = sonarDisplay.isLocalOnly;
+  const sonarBrowserUrl = sonarDisplay.browserUrl;
+  const sonarMessage = sanitizeServiceText(sonarSvc?.message, runningLocally);
 
   const promSvc = services.prometheus;
   const grafSvc = services.grafana;
@@ -195,7 +175,7 @@ export default function DevOpsDashboard({
           <div className={`alert ${missingProdBackend ? 'alert-warn' : 'alert-error'}`}>
             {missingProdBackend
               ? 'CONFIGURATION_REQUIRED: VITE_API_BASE_URL is unset for this Vercel deployment. Set VITE_API_BASE_URL to your public HTTPS Spring Boot backend URL to load live telemetry.'
-              : error}
+              : sanitizeServiceText(error, runningLocally)}
           </div>
         )}
 
@@ -222,13 +202,13 @@ export default function DevOpsDashboard({
               <Database size={16} color="#22C55E" />
             </div>
             <div style={{ marginTop: '0.65rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.45rem', flexWrap: 'wrap' }}>
-              <strong style={{ fontSize: '1.15rem' }}>{db?.engine || 'MySQL 8.4'}</strong>
+              <strong style={{ fontSize: '1.15rem' }}>{sanitizeServiceText(db?.engine, runningLocally) || 'MySQL 8.4'}</strong>
               <span className={`status-pill ${statusClass(databaseStatus)}`}>
                 {databaseStatus}
               </span>
             </div>
             <div className="mono" style={{ marginTop: '0.45rem', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
-              {db?.version ? `v${db.version}` : db?.message || 'Not verified'}
+              {db?.version ? `v${db.version}` : sanitizeServiceText(db?.message, runningLocally) || 'Not verified'}
             </div>
           </div>
 
@@ -364,7 +344,7 @@ export default function DevOpsDashboard({
               </span>
             </div>
             <p style={{ color: 'var(--text-secondary)', fontSize: '0.88rem', margin: '0.65rem 0 0.9rem' }}>
-              {jenkinsSvc?.message ||
+              {jenkinsMessage ||
                 (jenkinsLocalOnly
                   ? 'Local-only Jenkins CI/CD service runs in private Docker and is not publicly exposed.'
                   : 'Service not connected or backend offline.')}
@@ -416,7 +396,7 @@ export default function DevOpsDashboard({
                 {jenkinsBrowserUrl || 'Private local Docker service (not publicly accessible)'}
               </span>
               {jenkinsBrowserUrl && (
-                <a href={jenkinsBrowserUrl} target="_blank" rel="noreferrer" className="btn btn-secondary btn-sm">
+                <a href={jenkinsBrowserUrl} target="_blank" rel="noopener noreferrer" className="btn btn-secondary btn-sm">
                   Open Job
                   <ExternalLink size={13} />
                 </a>
@@ -432,7 +412,7 @@ export default function DevOpsDashboard({
               </span>
             </div>
             <p style={{ color: 'var(--text-secondary)', fontSize: '0.88rem', margin: '0.65rem 0 0.9rem' }}>
-              {sonarSvc?.message ||
+              {sonarMessage ||
                 (sonarLocalOnly
                   ? 'Local-only SonarQube instance runs in private Docker and is not publicly exposed.'
                   : 'Service not connected or backend offline.')}
@@ -468,7 +448,7 @@ export default function DevOpsDashboard({
                 {sonarBrowserUrl || 'Private local Docker service (not publicly accessible)'}
               </span>
               {sonarBrowserUrl && (
-                <a href={sonarBrowserUrl} target="_blank" rel="noreferrer" className="btn btn-secondary btn-sm">
+                <a href={sonarBrowserUrl} target="_blank" rel="noopener noreferrer" className="btn btn-secondary btn-sm">
                   Open Project
                   <ExternalLink size={13} />
                 </a>
@@ -477,16 +457,21 @@ export default function DevOpsDashboard({
           </div>
 
           {[
-            { svc: promSvc, title: 'Prometheus Server', fallbackUrl: 'http://localhost:9090' },
-            { svc: grafSvc, title: 'Grafana Dashboards', fallbackUrl: 'http://localhost:3000' },
-          ].map(({ svc, title, fallbackUrl }) => {
-            const status = svc?.status || (runningLocally ? 'NOT_CONNECTED' : 'LOCAL_ONLY');
-            const details = svc?.details || {};
-            const isLocalOnly =
-              status === 'LOCAL_ONLY' ||
-              status === 'NOT_PUBLICLY_AVAILABLE' ||
-              (!runningLocally && (!svc?.url || isLocalOrPrivateUrl(svc?.url)));
-            const targetUrl = isLocalOnly ? '' : resolvePublicOrLocalUrl(svc?.url, fallbackUrl);
+            { serviceKey: 'prometheus', svc: promSvc, title: 'Prometheus Server' },
+            { serviceKey: 'grafana', svc: grafSvc, title: 'Grafana Dashboards' },
+          ].map(({ serviceKey, svc, title }) => {
+            const display = resolveDevOpsServiceDisplay({
+              serviceKey,
+              service: svc,
+              candidateUrl: svc?.url,
+              localRuntime: runningLocally,
+              localHostname,
+            });
+            const status = display.status;
+            const details = sanitizeServiceDetails(svc?.details, runningLocally);
+            const isLocalOnly = display.isLocalOnly;
+            const targetUrl = display.browserUrl;
+            const serviceMessage = sanitizeServiceText(svc?.message, runningLocally);
 
             return (
               <div className="card" key={title}>
@@ -495,7 +480,7 @@ export default function DevOpsDashboard({
                   <span className={`status-pill ${statusClass(status)}`}>{status}</span>
                 </div>
                 <p style={{ color: 'var(--text-secondary)', fontSize: '0.88rem', margin: '0.65rem 0 0.9rem' }}>
-                  {svc?.message ||
+                  {serviceMessage ||
                     (isLocalOnly
                       ? `Local-only ${title} runs in private Docker and is not publicly accessible.`
                       : 'Service not connected or backend offline.')}
@@ -504,7 +489,11 @@ export default function DevOpsDashboard({
                 {Object.keys(details).length > 0 ? (
                   <div className="card-subtle mono" style={{ display: 'grid', gap: '0.35rem', fontSize: '0.8rem', marginBottom: '0.85rem' }}>
                     {Object.entries(details).map(([k, v]) => (
-                      <DetailRow key={k} label={k} value={String(v)} />
+                      <DetailRow
+                        key={k}
+                        label={k}
+                        value={typeof v === 'object' && v !== null ? JSON.stringify(v) : String(v)}
+                      />
                     ))}
                   </div>
                 ) : (
@@ -528,7 +517,7 @@ export default function DevOpsDashboard({
                     {targetUrl || 'Private local Docker service (not publicly accessible)'}
                   </span>
                   {targetUrl && (
-                    <a href={targetUrl} target="_blank" rel="noreferrer" className="btn btn-secondary btn-sm">
+                    <a href={targetUrl} target="_blank" rel="noopener noreferrer" className="btn btn-secondary btn-sm">
                       Open
                       <ExternalLink size={13} />
                     </a>
