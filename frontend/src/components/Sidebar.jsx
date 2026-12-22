@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import {
   Activity,
   ExternalLink,
@@ -17,6 +17,21 @@ const NAV_ITEMS = [
   { id: 'details', label: 'Architecture & CI/CD', icon: Layers },
 ];
 
+function compactStatusColor(status) {
+  if (status === 'UP' || status === 'CONNECTED') return 'var(--accent-success)';
+  if (status === 'LOCAL_ONLY' || status === 'NOT_PUBLICLY_AVAILABLE') return '#C7D2FE';
+  if (status === 'AUTH_REQUIRED' || status === 'CONFIGURATION_REQUIRED' || status === 'NO_ANALYSIS') {
+    return 'var(--accent-warning)';
+  }
+  return 'var(--text-secondary)';
+}
+
+function apiPillClass(apiStatus) {
+  if (apiStatus === 'UP') return 'status-up';
+  if (apiStatus === 'CHECKING' || apiStatus === 'CONFIGURATION_REQUIRED') return 'status-warn';
+  return 'status-down';
+}
+
 export default function Sidebar({
   activeView,
   onSelectView,
@@ -25,10 +40,23 @@ export default function Sidebar({
   mobileOpen,
   onCloseMobile,
 }) {
-  const dbStatus = overview?.database?.status || 'NOT_CONNECTED';
+  const fallbackServiceStatus =
+    apiStatus === 'CONFIGURATION_REQUIRED' ? 'CONFIGURATION_REQUIRED' : 'NOT_CONNECTED';
+  const dbStatus = overview?.database?.status || fallbackServiceStatus;
   const studentCount = overview?.application?.totalStudents;
-  const jenkinsStatus = overview?.services?.jenkins?.status || 'NOT_CONNECTED';
-  const sonarStatus = overview?.services?.sonarqube?.status || 'NOT_CONNECTED';
+  const jenkinsStatus = overview?.services?.jenkins?.status || fallbackServiceStatus;
+  const sonarStatus = overview?.services?.sonarqube?.status || fallbackServiceStatus;
+
+  useEffect(() => {
+    if (!mobileOpen) return undefined;
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape' && onCloseMobile) {
+        onCloseMobile();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileOpen, onCloseMobile]);
 
   const handleSelect = (id) => {
     onSelectView(id);
@@ -43,7 +71,11 @@ export default function Sidebar({
         onClick={onCloseMobile}
         aria-hidden="true"
       />
-      <aside className={`sidebar ${mobileOpen ? 'open' : ''}`} aria-label="Sidebar Navigation">
+      <aside
+        id="workspace-sidebar"
+        className={`sidebar ${mobileOpen ? 'open' : ''}`}
+        aria-label="Sidebar Navigation"
+      >
         <div>
           <div className="sidebar-brand">
             <button type="button" className="brand-btn" onClick={() => handleSelect('overview')}>
@@ -72,6 +104,7 @@ export default function Sidebar({
                 key={id}
                 type="button"
                 className={`sidebar-link ${activeView === id ? 'active' : ''}`}
+                aria-current={activeView === id ? 'page' : undefined}
                 onClick={() => handleSelect(id)}
               >
                 <span className="sidebar-link-main">
@@ -90,25 +123,25 @@ export default function Sidebar({
           <div className="sidebar-status-box">
             <div className="sidebar-status-row">
               <span style={{ color: 'var(--text-secondary)' }}>Backend API</span>
-              <span className={`status-pill ${apiStatus === 'UP' ? 'status-up' : apiStatus === 'OFFLINE' ? 'status-down' : 'status-warn'}`}>
-                {apiStatus}
+              <span className={`status-pill ${apiPillClass(apiStatus)}`}>
+                {apiStatus === 'CONFIGURATION_REQUIRED' ? 'NOT_CONFIGURED' : apiStatus}
               </span>
             </div>
             <div className="sidebar-status-row">
               <span style={{ color: 'var(--text-secondary)' }}>MySQL 8.4</span>
-              <span className="mono" style={{ color: dbStatus === 'UP' ? 'var(--accent-success)' : 'var(--text-secondary)' }}>
+              <span className="mono" style={{ color: compactStatusColor(dbStatus) }}>
                 {dbStatus}
               </span>
             </div>
             <div className="sidebar-status-row">
               <span style={{ color: 'var(--text-secondary)' }}>Jenkins</span>
-              <span className="mono" style={{ color: jenkinsStatus === 'CONNECTED' ? 'var(--accent-success)' : jenkinsStatus === 'LOCAL_ONLY' ? '#C7D2FE' : 'var(--text-secondary)' }}>
+              <span className="mono" style={{ color: compactStatusColor(jenkinsStatus) }}>
                 {jenkinsStatus}
               </span>
             </div>
             <div className="sidebar-status-row">
               <span style={{ color: 'var(--text-secondary)' }}>SonarQube</span>
-              <span className="mono" style={{ color: sonarStatus === 'CONNECTED' ? 'var(--accent-success)' : sonarStatus === 'LOCAL_ONLY' ? '#C7D2FE' : 'var(--text-secondary)' }}>
+              <span className="mono" style={{ color: compactStatusColor(sonarStatus) }}>
                 {sonarStatus}
               </span>
             </div>

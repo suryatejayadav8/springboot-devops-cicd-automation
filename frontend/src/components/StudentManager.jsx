@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { isRemoteWithoutApiBase, studentApi } from '../api/client';
+import { normalizeStudentPayload, validateStudentForm } from '../utils/validation';
 
 const EMPTY_FORM = {
   name: '',
@@ -20,27 +21,6 @@ const EMPTY_FORM = {
   age: '',
   phone: '',
 };
-
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-function validateStudentForm(form) {
-  const name = form.name.trim();
-  const email = form.email.trim();
-  const course = form.course.trim();
-  const phone = form.phone.trim();
-  const ageNum = Number(form.age);
-
-  if (!name) return 'Full Name is required.';
-  if (name.length > 100) return 'Full Name cannot exceed 100 characters.';
-  if (!email || !EMAIL_PATTERN.test(email)) return 'Please enter a valid email address.';
-  if (!course) return 'Course / Department is required.';
-  if (!Number.isInteger(ageNum) || ageNum < 1 || ageNum > 120) {
-    return 'Age must be a whole number between 1 and 120.';
-  }
-  if (!phone) return 'Phone number is required.';
-  if (phone.length > 20) return 'Phone number cannot exceed 20 characters.';
-  return '';
-}
 
 export default function StudentManager({ onDataChanged }) {
   const [students, setStudents] = useState([]);
@@ -66,7 +46,9 @@ export default function StudentManager({ onDataChanged }) {
       const data = await studentApi.getAll(query);
       setStudents(Array.isArray(data) ? data : []);
     } catch (err) {
-      setError(err.message || 'Failed to fetch students from backend API.');
+      if (err?.code !== 'CONFIGURATION_REQUIRED') {
+        setError(err.message || 'Failed to fetch students from backend API.');
+      }
     } finally {
       setLoading(false);
     }
@@ -75,6 +57,15 @@ export default function StudentManager({ onDataChanged }) {
   useEffect(() => {
     loadStudents();
   }, []);
+
+  useEffect(() => {
+    if (!selectedStudent) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setSelectedStudent(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [selectedStudent]);
 
   const handleSearch = async (e) => {
     e.preventDefault();
@@ -127,13 +118,7 @@ export default function StudentManager({ onDataChanged }) {
 
     setSubmitting(true);
 
-    const payload = {
-      name: form.name.trim(),
-      email: form.email.trim(),
-      course: form.course.trim(),
-      age: Number(form.age),
-      phone: form.phone.trim(),
-    };
+    const payload = normalizeStudentPayload(form);
 
     try {
       if (editingId !== null) {
@@ -243,7 +228,7 @@ export default function StudentManager({ onDataChanged }) {
           <div className="alert alert-warn">
             <AlertCircle size={18} style={{ flexShrink: 0, marginTop: '2px' }} />
             <span>
-              Backend API is not connected on this deployed domain because <span className="mono">VITE_API_BASE_URL</span> is unset. Connect a public HTTPS Spring Boot backend URL to perform live MySQL CRUD online.
+              <strong>Configuration Required:</strong> Production backend URL (<span className="mono">VITE_API_BASE_URL</span>) is not configured yet. Configure a public HTTPS Spring Boot backend URL in Vercel to enable live MySQL CRUD.
             </span>
           </div>
         )}

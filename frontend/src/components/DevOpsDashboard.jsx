@@ -19,7 +19,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { isRemoteWithoutApiBase } from '../api/client';
+import { isLocalRuntime, isRemoteWithoutApiBase } from '../api/client';
 
 function statusClass(status) {
   if (
@@ -78,9 +78,28 @@ function formatTimestamp(isoString) {
   return parsed.toLocaleString();
 }
 
-function toBrowserUrl(rawUrl, fallbackUrl) {
-  if (!rawUrl) return fallbackUrl;
-  return rawUrl
+function isLocalOrPrivateUrl(rawUrl) {
+  if (!rawUrl) return false;
+  return (
+    rawUrl.includes('localhost') ||
+    rawUrl.includes('127.0.0.1') ||
+    rawUrl.includes('host.docker.internal') ||
+    rawUrl.includes('student-management-prometheus') ||
+    rawUrl.includes('student-management-grafana')
+  );
+}
+
+function resolvePublicOrLocalUrl(rawUrl, localFallbackUrl) {
+  const runningLocally = isLocalRuntime();
+  if (!runningLocally) {
+    if (!rawUrl || isLocalOrPrivateUrl(rawUrl)) {
+      return '';
+    }
+    return rawUrl;
+  }
+  const source = rawUrl || localFallbackUrl;
+  if (!source) return '';
+  return source
     .replace('http://host.docker.internal:8084', 'http://localhost:8084')
     .replace('http://host.docker.internal:9000', 'http://localhost:9000')
     .replace('http://student-management-prometheus:9090', 'http://localhost:9090')
@@ -89,39 +108,65 @@ function toBrowserUrl(rawUrl, fallbackUrl) {
 
 function DetailRow({ label, value }) {
   return (
-    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
       <span style={{ color: 'var(--text-secondary)' }}>{label}</span>
       <span>{value}</span>
     </div>
   );
 }
 
-export default function DevOpsDashboard({ overview, history, loading, error, onRefresh }) {
+export default function DevOpsDashboard({
+  overview,
+  history,
+  loading,
+  error,
+  errorCode,
+  lastSyncedAt,
+  onRefresh,
+}) {
   const app = overview?.application;
   const db = overview?.database;
   const metrics = overview?.metrics;
   const services = overview?.services || {};
-  const missingProdBackend = isRemoteWithoutApiBase();
+  const missingProdBackend = isRemoteWithoutApiBase() || errorCode === 'CONFIGURATION_REQUIRED';
+  const runningLocally = isLocalRuntime();
+
+  const defaultUnavailableStatus = missingProdBackend ? 'NOT_CONNECTED' : 'OFFLINE';
 
   const jenkinsSvc = services.jenkins;
   const jenkinsDetails = jenkinsSvc?.details || {};
-  const jenkinsLocalOnly = jenkinsSvc?.status === 'LOCAL_ONLY';
-  const jenkinsBrowserUrl = toBrowserUrl(
-    jenkinsDetails.jobUrl || jenkinsSvc?.url,
-    'http://localhost:8084/job/StudentManagement-CI-CD'
-  );
+  const jenkinsStatus = jenkinsSvc?.status || (runningLocally ? 'NOT_CONNECTED' : 'LOCAL_ONLY');
+  const jenkinsLocalOnly =
+    jenkinsStatus === 'LOCAL_ONLY' ||
+    jenkinsStatus === 'NOT_PUBLICLY_AVAILABLE' ||
+    (!runningLocally && (!jenkinsSvc?.url || isLocalOrPrivateUrl(jenkinsDetails.jobUrl || jenkinsSvc?.url)));
+  const jenkinsBrowserUrl = jenkinsLocalOnly
+    ? ''
+    : resolvePublicOrLocalUrl(
+        jenkinsDetails.jobUrl || jenkinsSvc?.url,
+        'http://localhost:8084/job/StudentManagement-CI-CD'
+      );
   const recentBuilds = Array.isArray(jenkinsDetails.recentBuilds) ? jenkinsDetails.recentBuilds : [];
 
   const sonarSvc = services.sonarqube;
   const sonarDetails = sonarSvc?.details || {};
-  const sonarLocalOnly = sonarSvc?.status === 'LOCAL_ONLY';
-  const sonarBrowserUrl = toBrowserUrl(
-    sonarDetails.projectUrl || sonarSvc?.url,
-    'http://localhost:9000/dashboard?id=Student-Management-DevOps'
-  );
+  const sonarStatus = sonarSvc?.status || (runningLocally ? 'NOT_CONNECTED' : 'LOCAL_ONLY');
+  const sonarLocalOnly =
+    sonarStatus === 'LOCAL_ONLY' ||
+    sonarStatus === 'NOT_PUBLICLY_AVAILABLE' ||
+    (!runningLocally && (!sonarSvc?.url || isLocalOrPrivateUrl(sonarDetails.projectUrl || sonarSvc?.url)));
+  const sonarBrowserUrl = sonarLocalOnly
+    ? ''
+    : resolvePublicOrLocalUrl(
+        sonarDetails.projectUrl || sonarSvc?.url,
+        'http://localhost:9000/dashboard?id=Student-Management-DevOps'
+      );
 
   const promSvc = services.prometheus;
   const grafSvc = services.grafana;
+
+  const backendStatus = app?.status || (missingProdBackend ? 'CONFIGURATION_REQUIRED' : 'OFFLINE');
+  const databaseStatus = db?.status || defaultUnavailableStatus;
 
   return (
     <section className="section">
@@ -134,13 +179,11 @@ export default function DevOpsDashboard({ overview, history, loading, error, onR
             </div>
             <h2 className="section-title">Live DevOps Project Dashboard</h2>
             <p className="section-subtitle">
-              Real-time data polled every 10s from Spring Boot Actuator, Micrometer, JDBC health checks, and DevOps integrations. Services report <span className="mono">CONNECTED</span>, <span className="mono">LOCAL_ONLY</span>, <span className="mono">AUTH_REQUIRED</span>, <span className="mono">CONFIGURATION_REQUIRED</span>, or <span className="mono">OFFLINE</span> honestly.
+              Real-time telemetry polled every 10s from Spring Boot Actuator, Micrometer, and JDBC health checks. Services honestly report <span className="mono">CONNECTED</span>, <span className="mono">LOCAL_ONLY</span>, <span className="mono">AUTH_REQUIRED</span>, <span className="mono">NO_ANALYSIS</span>, <span className="mono">NOT_CONNECTED</span>, or <span className="mono">OFFLINE</span>.
             </p>
-            {overview?.timestamp && (
-              <div className="mono" style={{ marginTop: '0.45rem', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
-                Last updated: {formatTimestamp(overview.timestamp)}
-              </div>
-            )}
+            <div className="mono" style={{ marginTop: '0.45rem', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+              Last successful sync: {lastSyncedAt ? formatTimestamp(lastSyncedAt) : 'Not synced yet'}
+            </div>
           </div>
           <button type="button" className="btn btn-secondary" onClick={onRefresh} disabled={loading}>
             <RefreshCw size={15} />
@@ -151,8 +194,8 @@ export default function DevOpsDashboard({ overview, history, loading, error, onR
         {error && (
           <div className={`alert ${missingProdBackend ? 'alert-warn' : 'alert-error'}`}>
             {missingProdBackend
-              ? 'CONFIGURATION_REQUIRED: VITE_API_BASE_URL is unset for this Vercel deployment. Set VITE_API_BASE_URL to your HTTPS Spring Boot backend URL.'
-              : `Backend API error: ${error}`}
+              ? 'CONFIGURATION_REQUIRED: VITE_API_BASE_URL is unset for this Vercel deployment. Set VITE_API_BASE_URL to your public HTTPS Spring Boot backend URL to load live telemetry.'
+              : error}
           </div>
         )}
 
@@ -162,10 +205,10 @@ export default function DevOpsDashboard({ overview, history, loading, error, onR
               <span style={{ color: 'var(--text-secondary)', fontSize: '0.84rem' }}>Backend API</span>
               <Server size={16} color="#06B6D4" />
             </div>
-            <div style={{ marginTop: '0.65rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <strong style={{ fontSize: '1.18rem' }}>{app?.name ? 'Spring Boot' : 'Offline'}</strong>
-              <span className={`status-pill ${statusClass(app?.status || (missingProdBackend ? 'CONFIGURATION_REQUIRED' : 'OFFLINE'))}`}>
-                {app?.status || (missingProdBackend ? 'CONFIGURATION_REQUIRED' : 'OFFLINE')}
+            <div style={{ marginTop: '0.65rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.45rem', flexWrap: 'wrap' }}>
+              <strong style={{ fontSize: '1.15rem' }}>{app?.name ? 'Spring Boot' : 'Offline'}</strong>
+              <span className={`status-pill ${statusClass(backendStatus)}`}>
+                {backendStatus === 'CONFIGURATION_REQUIRED' ? 'NOT_CONFIGURED' : backendStatus}
               </span>
             </div>
             <div className="mono" style={{ marginTop: '0.45rem', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
@@ -178,10 +221,10 @@ export default function DevOpsDashboard({ overview, history, loading, error, onR
               <span style={{ color: 'var(--text-secondary)', fontSize: '0.84rem' }}>Database</span>
               <Database size={16} color="#22C55E" />
             </div>
-            <div style={{ marginTop: '0.65rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <strong style={{ fontSize: '1.18rem' }}>{db?.engine || 'MySQL 8.4'}</strong>
-              <span className={`status-pill ${statusClass(db?.status || 'NOT_CONNECTED')}`}>
-                {db?.status || 'NOT_CONNECTED'}
+            <div style={{ marginTop: '0.65rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.45rem', flexWrap: 'wrap' }}>
+              <strong style={{ fontSize: '1.15rem' }}>{db?.engine || 'MySQL 8.4'}</strong>
+              <span className={`status-pill ${statusClass(databaseStatus)}`}>
+                {databaseStatus}
               </span>
             </div>
             <div className="mono" style={{ marginTop: '0.45rem', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
@@ -194,11 +237,11 @@ export default function DevOpsDashboard({ overview, history, loading, error, onR
               <span style={{ color: 'var(--text-secondary)', fontSize: '0.84rem' }}>JVM Memory &amp; CPU</span>
               <Cpu size={16} color="#6366F1" />
             </div>
-            <div style={{ marginTop: '0.65rem', fontSize: '1.18rem', fontWeight: 700 }} className="mono">
-              {metrics ? `${metrics.jvmMemoryUsedMb} MB` : '—'}
+            <div style={{ marginTop: '0.65rem', fontSize: '1.15rem', fontWeight: 700 }} className="mono">
+              {metrics ? `${metrics.jvmMemoryUsedMb ?? 0} MB` : '—'}
             </div>
             <div className="mono" style={{ marginTop: '0.45rem', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
-              CPU: {metrics ? `${metrics.cpuUsagePercent}%` : '—'} · Max: {metrics ? `${metrics.jvmMemoryMaxMb} MB` : '—'}
+              CPU: {metrics ? `${metrics.cpuUsagePercent ?? 0}%` : '—'} · Max: {metrics ? `${metrics.jvmMemoryMaxMb ?? 0} MB` : '—'}
             </div>
           </div>
 
@@ -207,11 +250,11 @@ export default function DevOpsDashboard({ overview, history, loading, error, onR
               <span style={{ color: 'var(--text-secondary)', fontSize: '0.84rem' }}>HTTP Requests</span>
               <Timer size={16} color="#F59E0B" />
             </div>
-            <div style={{ marginTop: '0.65rem', fontSize: '1.18rem', fontWeight: 700 }} className="mono">
-              {metrics ? metrics.httpRequestCount : '—'}
+            <div style={{ marginTop: '0.65rem', fontSize: '1.15rem', fontWeight: 700 }} className="mono">
+              {metrics ? (metrics.httpRequestCount ?? 0) : '—'}
             </div>
             <div className="mono" style={{ marginTop: '0.45rem', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
-              Avg: {metrics ? `${metrics.httpAvgResponseMs} ms` : '—'} · Errors: {metrics ? metrics.httpErrorCount ?? 0 : '—'}
+              Avg: {metrics ? `${metrics.httpAvgResponseMs ?? 0} ms` : '—'} · Errors: {metrics ? (metrics.httpErrorCount ?? 0) : '—'}
             </div>
           </div>
         </div>
@@ -224,7 +267,9 @@ export default function DevOpsDashboard({ overview, history, loading, error, onR
             </h3>
             {history.length === 0 ? (
               <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
-                Waiting for live telemetry samples from backend...
+                {missingProdBackend || error
+                  ? 'Live JVM memory charts are unavailable until the backend telemetry endpoint is connected.'
+                  : 'Waiting for live telemetry samples from backend...'}
               </p>
             ) : (
               <div style={{ width: '100%', height: 230 }}>
@@ -268,7 +313,9 @@ export default function DevOpsDashboard({ overview, history, loading, error, onR
             </h3>
             {history.length === 0 ? (
               <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
-                Waiting for live telemetry samples from backend...
+                {missingProdBackend || error
+                  ? 'Live CPU and HTTP latency charts are unavailable until the backend telemetry endpoint is connected.'
+                  : 'Waiting for live telemetry samples from backend...'}
               </p>
             ) : (
               <div style={{ width: '100%', height: 230 }}>
@@ -310,19 +357,22 @@ export default function DevOpsDashboard({ overview, history, loading, error, onR
 
         <div className="grid-2">
           <div className="card">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
               <h3 style={{ margin: 0, fontSize: '1.05rem' }}>Jenkins CI/CD</h3>
-              <span className={`status-pill ${statusClass(jenkinsSvc?.status || 'NOT_CONNECTED')}`}>
-                {jenkinsSvc?.status || 'NOT_CONNECTED'}
+              <span className={`status-pill ${statusClass(jenkinsStatus)}`}>
+                {jenkinsStatus}
               </span>
             </div>
             <p style={{ color: 'var(--text-secondary)', fontSize: '0.88rem', margin: '0.65rem 0 0.9rem' }}>
-              {jenkinsSvc?.message || 'Service not connected or backend offline.'}
+              {jenkinsSvc?.message ||
+                (jenkinsLocalOnly
+                  ? 'Local-only Jenkins CI/CD service runs in private Docker and is not publicly exposed.'
+                  : 'Service not connected or backend offline.')}
             </p>
 
             <div className="card-subtle mono" style={{ display: 'grid', gap: '0.4rem', fontSize: '0.8rem', marginBottom: '0.85rem' }}>
               <DetailRow label="Job Name" value={jenkinsDetails.jobName || 'StudentManagement-CI-CD'} />
-              {jenkinsSvc?.status === 'CONNECTED' ? (
+              {jenkinsStatus === 'CONNECTED' ? (
                 <>
                   <DetailRow
                     label="Latest Build"
@@ -361,11 +411,11 @@ export default function DevOpsDashboard({ overview, history, loading, error, onR
               )}
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
               <span className="mono" style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                {jenkinsLocalOnly ? 'Private local Docker service (not publicly exposed)' : jenkinsBrowserUrl}
+                {jenkinsBrowserUrl || 'Private local Docker service (not publicly accessible)'}
               </span>
-              {!jenkinsLocalOnly && (
+              {jenkinsBrowserUrl && (
                 <a href={jenkinsBrowserUrl} target="_blank" rel="noreferrer" className="btn btn-secondary btn-sm">
                   Open Job
                   <ExternalLink size={13} />
@@ -375,14 +425,17 @@ export default function DevOpsDashboard({ overview, history, loading, error, onR
           </div>
 
           <div className="card">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
               <h3 style={{ margin: 0, fontSize: '1.05rem' }}>SonarQube Code Quality</h3>
-              <span className={`status-pill ${statusClass(sonarSvc?.status || 'NOT_CONNECTED')}`}>
-                {sonarSvc?.status || 'NOT_CONNECTED'}
+              <span className={`status-pill ${statusClass(sonarStatus)}`}>
+                {sonarStatus}
               </span>
             </div>
             <p style={{ color: 'var(--text-secondary)', fontSize: '0.88rem', margin: '0.65rem 0 0.9rem' }}>
-              {sonarSvc?.message || 'Service not connected or backend offline.'}
+              {sonarSvc?.message ||
+                (sonarLocalOnly
+                  ? 'Local-only SonarQube instance runs in private Docker and is not publicly exposed.'
+                  : 'Service not connected or backend offline.')}
             </p>
 
             <div className="card-subtle mono" style={{ display: 'grid', gap: '0.4rem', fontSize: '0.8rem', marginBottom: '0.85rem' }}>
@@ -410,11 +463,11 @@ export default function DevOpsDashboard({ overview, history, loading, error, onR
               {sonarDetails.httpStatus && <DetailRow label="HTTP Status" value={String(sonarDetails.httpStatus)} />}
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
               <span className="mono" style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                {sonarLocalOnly ? 'Private local Docker service (not publicly exposed)' : sonarBrowserUrl}
+                {sonarBrowserUrl || 'Private local Docker service (not publicly accessible)'}
               </span>
-              {!sonarLocalOnly && (
+              {sonarBrowserUrl && (
                 <a href={sonarBrowserUrl} target="_blank" rel="noreferrer" className="btn btn-secondary btn-sm">
                   Open Project
                   <ExternalLink size={13} />
@@ -427,19 +480,25 @@ export default function DevOpsDashboard({ overview, history, loading, error, onR
             { svc: promSvc, title: 'Prometheus Server', fallbackUrl: 'http://localhost:9090' },
             { svc: grafSvc, title: 'Grafana Dashboards', fallbackUrl: 'http://localhost:3000' },
           ].map(({ svc, title, fallbackUrl }) => {
-            const status = svc?.status || 'OFFLINE';
+            const status = svc?.status || (runningLocally ? 'NOT_CONNECTED' : 'LOCAL_ONLY');
             const details = svc?.details || {};
-            const isLocalOnly = status === 'LOCAL_ONLY';
-            const targetUrl = toBrowserUrl(svc?.url, fallbackUrl);
+            const isLocalOnly =
+              status === 'LOCAL_ONLY' ||
+              status === 'NOT_PUBLICLY_AVAILABLE' ||
+              (!runningLocally && (!svc?.url || isLocalOrPrivateUrl(svc?.url)));
+            const targetUrl = isLocalOnly ? '' : resolvePublicOrLocalUrl(svc?.url, fallbackUrl);
 
             return (
               <div className="card" key={title}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                   <h3 style={{ margin: 0, fontSize: '1.05rem' }}>{title}</h3>
                   <span className={`status-pill ${statusClass(status)}`}>{status}</span>
                 </div>
                 <p style={{ color: 'var(--text-secondary)', fontSize: '0.88rem', margin: '0.65rem 0 0.9rem' }}>
-                  {svc?.message || 'Service not connected or backend offline.'}
+                  {svc?.message ||
+                    (isLocalOnly
+                      ? `Local-only ${title} runs in private Docker and is not publicly accessible.`
+                      : 'Service not connected or backend offline.')}
                 </p>
 
                 {Object.keys(details).length > 0 ? (
@@ -464,11 +523,11 @@ export default function DevOpsDashboard({ overview, history, loading, error, onR
                   </div>
                 )}
 
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                   <span className="mono" style={{ fontSize: '0.76rem', color: 'var(--text-secondary)' }}>
-                    {isLocalOnly ? 'Private local Docker service (not publicly exposed)' : targetUrl}
+                    {targetUrl || 'Private local Docker service (not publicly accessible)'}
                   </span>
-                  {!isLocalOnly && (
+                  {targetUrl && (
                     <a href={targetUrl} target="_blank" rel="noreferrer" className="btn btn-secondary btn-sm">
                       Open
                       <ExternalLink size={13} />

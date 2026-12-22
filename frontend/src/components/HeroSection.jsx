@@ -28,9 +28,17 @@ const PIPELINE_HIGHLIGHTS = [
   '6. Docker Image Build & Container Deployment',
 ];
 
-export default function HeroSection({ overview, onNavigate }) {
-  const apiStatus = overview?.application?.status || 'NOT_CONNECTED';
-  const dbStatus = overview?.database?.status || 'NOT_CONNECTED';
+function badgeClassFor(status) {
+  if (status === 'UP') return 'status-up';
+  if (status === 'CONFIGURATION_REQUIRED' || status === 'CHECKING') return 'status-warn';
+  return 'status-down';
+}
+
+export default function HeroSection({ overview, apiStatus = 'OFFLINE', onNavigate }) {
+  const effectiveApiStatus = overview?.application?.status || apiStatus;
+  const dbStatus =
+    overview?.database?.status ||
+    (apiStatus === 'CONFIGURATION_REQUIRED' ? 'CONFIGURATION_REQUIRED' : 'NOT_CONNECTED');
   const studentCount = overview?.application?.totalStudents ?? '—';
   const jenkinsBuild = overview?.services?.jenkins?.details?.lastBuildNumber;
   const sonarGate = overview?.services?.sonarqube?.details?.qualityGate;
@@ -43,7 +51,7 @@ export default function HeroSection({ overview, onNavigate }) {
           {missingProdBackend && (
             <div className="alert alert-warn" style={{ marginBottom: '1.25rem' }}>
               <span>
-                <strong>Frontend Preview Mode:</strong> This UI is hosted on Vercel, while the Spring Boot + MySQL 8.4 backend currently runs locally on Docker (<span className="mono">http://localhost:8086</span>). Deploy the Spring Boot backend to an HTTPS host and set <span className="mono">VITE_API_BASE_URL</span> in Vercel environment variables for live public database &amp; telemetry data.
+                <strong>Configuration Required:</strong> This Vercel deployment is running in standalone frontend mode because <span className="mono">VITE_API_BASE_URL</span> is unset. Deploy your Spring Boot + MySQL backend over HTTPS and set <span className="mono">VITE_API_BASE_URL</span> in Vercel environment variables for live student CRUD and monitoring telemetry.
               </span>
             </div>
           )}
@@ -105,13 +113,13 @@ export default function HeroSection({ overview, onNavigate }) {
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
                   <span style={{ color: 'var(--text-secondary)' }}>Spring Boot REST API</span>
-                  <span className={`status-pill ${apiStatus === 'UP' ? 'status-up' : 'status-down'}`}>
-                    {apiStatus}
+                  <span className={`status-pill ${badgeClassFor(effectiveApiStatus)}`}>
+                    {effectiveApiStatus}
                   </span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
                   <span style={{ color: 'var(--text-secondary)' }}>MySQL 8.4 Connection</span>
-                  <span className={`status-pill ${dbStatus === 'UP' ? 'status-up' : 'status-down'}`}>
+                  <span className={`status-pill ${badgeClassFor(dbStatus)}`}>
                     {dbStatus}
                   </span>
                 </div>

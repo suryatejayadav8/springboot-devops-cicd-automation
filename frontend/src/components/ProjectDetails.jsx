@@ -34,21 +34,24 @@ export default function ProjectDetails() {
             <Boxes size={18} color="#06B6D4" />
             System Architecture Diagram
           </h3>
-          <pre className="code-block">{`[ Bommena Suryateja ] ──git push──► [ GitHub: springboot-devops-cicd-automation ]
+          <pre className="code-block">{`[ Public Production Topology ]
+  [ Vercel: React 19 + Vite UI ] ──HTTPS (VITE_API_BASE_URL)──► [ Render: Spring Boot 4 REST API ] ──TLS──► [ TiDB Cloud MySQL ]
+
+[ Local Development & Private CI/CD Topology ]
+  [ Bommena Suryateja ] ──git push──► [ GitHub: springboot-devops-cicd-automation ]
                                                │ (Webhook / Poll SCM)
                                                ▼
                                   [ Jenkins: StudentManagement-CI-CD ]
                                     ├── 1. Maven Build + JUnit/Mockito Tests
                                     ├── 2. SonarQube Scan (key: Student-Management-DevOps)
-                                    └── 3. Docker Build & Deploy (CI: 8087 / 3002)
+                                    └── 3. Docker Build & Local Deploy
                                                │
                  ┌─────────────────────────────┼─────────────────────────────┐
                  ▼                             ▼                             ▼
-      [ React + Vite UI ] ──────► [ Spring Boot API ] ──────► [ MySQL 8.4 (3307) ]
-      (Vercel / Port 3001)           (Port 8086)          (student-management-mysql)
+      [ React + Nginx UI ] ──────► [ Spring Boot API ] ──────► [ MySQL 8.4 (Docker) ]
                                                │
                                                ▼ (/actuator/prometheus)
-                                      [ Prometheus (9090) ] ──► [ Grafana (3000) ]`}</pre>
+                                    [ Prometheus ] ──► [ Grafana ]`}</pre>
         </div>
 
         <div className="card" style={{ marginBottom: '1.25rem' }}>

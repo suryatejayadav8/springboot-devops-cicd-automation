@@ -20,16 +20,21 @@ const VIEW_META = {
   },
 };
 
+function apiBadgeClass(apiStatus) {
+  if (apiStatus === 'UP') return 'status-up';
+  if (apiStatus === 'CHECKING' || apiStatus === 'CONFIGURATION_REQUIRED') return 'status-warn';
+  return 'status-down';
+}
+
 export default function Navbar({
   activeView = 'overview',
   apiStatus = 'CHECKING',
   loading = false,
+  mobileMenuOpen = false,
   onRefresh,
   onOpenMobileMenu,
 }) {
   const meta = VIEW_META[activeView] || VIEW_META.overview;
-  const statusPillClass =
-    apiStatus === 'UP' ? 'status-up' : apiStatus === 'OFFLINE' ? 'status-down' : 'status-warn';
 
   return (
     <header className="topbar">
@@ -39,6 +44,8 @@ export default function Navbar({
             type="button"
             className="mobile-menu-btn"
             aria-label="Toggle sidebar navigation"
+            aria-expanded={mobileMenuOpen}
+            aria-controls="workspace-sidebar"
             onClick={onOpenMobileMenu}
           >
             <Menu size={18} />
@@ -53,7 +60,7 @@ export default function Navbar({
           <span className="tag mono topbar-dev-badge" style={{ color: 'var(--text-secondary)' }}>
             Bommena Suryateja
           </span>
-          <span className={`status-pill ${statusPillClass}`}>{`API: ${apiStatus}`}</span>
+          <span className={`status-pill ${apiBadgeClass(apiStatus)}`}>{`API: ${apiStatus}`}</span>
           {onRefresh && (
             <button
               type="button"
